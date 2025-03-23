@@ -1,46 +1,36 @@
-import Animated, {
-  useSharedValue,
-  withTiming,
-  useAnimatedStyle,
-  Easing,
-} from "react-native-reanimated";
-import { View, Button } from "react-native";
+import * as React from 'react';
+import { View, Text, SearchBar } from 'react-native';
+import { NavigationContainer } from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import LoginScreen from './components/LoginScreen';
+import SignUpScreen from './components/SignUpScreen';
+import Recoverpassword from './components/Recoverpassword';
+import ChooseAccount from './components/ChooseAccount';
+import MinderProfile from './components/MinderProfile';
+import OwnerProfile from './components/OwnerProfile';
+import UserProfile from './components/UserProfile';
+import First_Page from './components/First_Page';
+import MessagePage from './components/MessagePage'
 
-export default function AnimatedStyleUpdateExample(props) {
-  const randomWidth = useSharedValue(10);
 
-  const config = {
-    duration: 500,
-    easing: Easing.bezier(0.5, 0.01, 0, 1),
-  };
+const Stack = createNativeStackNavigator();
 
-  const style = useAnimatedStyle(() => {
-    return {
-      width: withTiming(randomWidth.value, config),
-    };
-  });
-
+function App(){
   return (
-    <View
-      style={{
-        flex: 1,
-        alignItems: "center",
-        justifyContent: "center",
-        flexDirection: "column",
-      }}
-    >
-      <Animated.View
-        style={[
-          { width: 100, height: 80, backgroundColor: "black", margin: 30 },
-          style,
-        ]}
-      />
-      <Button
-        title="toggle"
-        onPress={() => {
-          randomWidth.value = Math.random() * 350;
-        }}
-      />
-    </View>
+    <NavigationContainer>
+      <Stack.Navigator initialRouteName = 'FirstPage' screenOptions={{headerShown:false}}>
+      {/* <Stack.Navigator initialRouteName = 'Login' screenOptions={{headerShown:false}}> */}
+        <Stack.Screen name = "FirstPage" component={First_Page}/>
+        <Stack.Screen name = "Login" component = {LoginScreen}/>
+        <Stack.Screen name = "SignUp" component = {SignUpScreen}/>
+        <Stack.Screen name = "Recoverpassword" component = {Recoverpassword}/>
+        <Stack.Screen name = "ChooseAccount" component={ChooseAccount}/>
+        <Stack.Screen name = "MinderProfile" component={MinderProfile}/>
+        <Stack.Screen name = "OwnerProfile" component={OwnerProfile}/>
+        <Stack.Screen name = "UserProfile" component={UserProfile}/>
+        <Stack.Screen name = "Chat" component={MessagePage}/>
+      </Stack.Navigator>
+    </NavigationContainer>
   );
 }
+export default App;

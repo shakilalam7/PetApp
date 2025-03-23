@@ -1,4 +1,5 @@
 {
   "name": "petApp",
-  "slug": "petApp"
+  "slug": "petApp",
+  "newArchEnabled": true
 }
