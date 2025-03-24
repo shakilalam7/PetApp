@@ -1,25 +1,30 @@
 
-import {View, Text, Image, StyleSheet,ScrollView, TouchableOpacity, SearchBar} from 'react-native'
-import React, {useState} from 'react'
-import { useNavigation } from '@react-navigation/native';
+import {View, Text, Image, StyleSheet,ScrollView, TouchableOpacity, SearchBar, useColorScheme} from 'react-native'
+import React, {useState} from 'react';
+import { useNavigation} from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import {Ionicons} from '@expo/vector-icons';
 import { GestureHandlerRootView, TextInput } from 'react-native-gesture-handler';
+import { useTheme } from './ThemeContent';
+import { colorScheme } from 'nativewind';
+
+
 
 const Tab = createBottomTabNavigator();
 
 
 function HomeScreen(){
+    const {isDarkmode, toggleTheme} = useTheme();
     const navigation = useNavigation();
 
     return (
-    <ScrollView style = {styles.scrollContainer}>
+    <ScrollView style = {[styles.scrollContainer, isDarkmode && styles.darkmodeContainer]}>
 
     { /* pet section */}
-    <View style = {styles.container}>
+    <View style = {[styles.container, isDarkmode && styles.darkmodeContainer]}>
             
         <View style = {styles.cardContainer}>
-            <Text style = {styles.petzoneText}>My Pets</Text>
+            <Text style = {[styles.petzoneText, isDarkmode && styles.darkText]}>My Pets</Text>
             
             {/* Pet Card */}
             <View style={styles.images}>
@@ -85,16 +90,17 @@ function HomeScreen(){
 function Search(){
     const [searchText, setSearchText] = useState('');
     const navigation = useNavigation();
+    const {isDarkmode, toggleTheme} = useTheme();
     // const filteredItems = items.filter(item => item.ti)
 
     return (
      <GestureHandlerRootView>
-        <View style = {styles.Search_container}>
+        <View style = {[styles.Search_container, isDarkmode && styles.darkmodeContainer]}>
             <View style = {styles.searchBarContainer}>
         <Ionicons name = "search" size = {20} color="gray" style = {styles.searchIcon}/>
             <TextInput style= {styles.searchBar}
             placeholder='Search for pets, minders.....' value = {searchText}
-            onChangeText={texts => setSearchText (texts)}>
+            onChangeText={texts => setSearchText ([texts, isDarkmode && styles.darkText])}>
             </TextInput>
             </View>
 
@@ -200,15 +206,63 @@ function UserProfile(){
 }
 
 function Settings(){
+    const navigation = useNavigation();
+    const {isDarkmode, toggleTheme} = useTheme();
+    const [notificationsOn, setNotificationOn] = useState(false);
+
+    const toggleNotifications = () => {
+        setNotificationOn(!notificationsOn)
+    };
+
+    const handlesignOut = ()=> {
+        navigation.replace('Login')
+    };
+
+    const handleAppearance = () => {
+        toggleTheme();
+    }
     return (
-        <View>
-            <Text>Settings</Text>
+        <View style = {[styles.settingsContainer, isDarkmode && styles.darkmodeContainer]}>
+            <Text style = {[styles.settingsHeader, isDarkmode && styles.darkTextHeader]}>Settings</Text>
+
+            <TouchableOpacity style = {styles.settingsOptions} onPress={toggleNotifications}>
+                <Ionicons name = {notificationsOn ? 'notifications' : 'notifications-off'} size= {24} color = {notificationsOn ? 'black' : 'black'}></Ionicons>
+                <Text style = {[styles.optionText, isDarkmode && styles.darkText]}>Notification</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity style = {styles.settingsOptions} onPress={handleAppearance}>
+                <Ionicons name = {isDarkmode ? "sunny" : "moon"} size= {24}></Ionicons>
+                <Text style = {[styles.optionText, isDarkmode && styles.darkText]}>Appearance</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity style = {styles.settingsOptions}>
+                <Ionicons name = "lock-closed-outline" size= {24} color = {isDarkmode}></Ionicons>
+                <Text style = {[styles.optionText, isDarkmode && styles.darkText]}>Privacy  & Security</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity style = {styles.settingsOptions}>
+                <Ionicons name = "wallet-outline" size= {24} color = {isDarkmode}></Ionicons>
+                <Text style = {[styles.optionText, isDarkmode && styles.darkText]}>My Subscription</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity style = {styles.settingsOptions}>
+                <Ionicons name = "help-circle-outline" size= {24} color = {isDarkmode}></Ionicons>
+                <Text style = {[styles.optionText, isDarkmode && styles.darkText]}>Help & Support</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity style = {[styles.settingsOptions, isDarkmode && styles.signOutText]} onPress={handlesignOut}>
+                <Ionicons name = "log-out-outline" size= {24} color = "#E63946"></Ionicons>
+                <Text style = {[styles.optionText, isDarkmode && styles.darkText]}>Sign Out</Text>
+            </TouchableOpacity>
+
         </View>
     )
 }
 
 export default function OwnerProfile() {
     const navigation = useNavigation();
+    const colorScheme = useColorScheme();
+    const isDarkmode = colorScheme === 'dark'
   return (
    <Tab.Navigator screenOptions = {({route}) => ({
         tabBarIcon: ({focused, color, size}) => {
@@ -239,21 +293,22 @@ export default function OwnerProfile() {
     },
 
     // style for the buttom tab
-    tabBarActiveTintColor: 'purple',
-    tabBarInactiveTintColor: 'grey',
+    tabBarActiveTintColor:isDarkmode ? '#EC9706' : 'purple',
+    tabBarInactiveTintColor: isDarkmode ? 'lightgrey' : 'grey',
     tabBarStyle: {
-        backgroundColour: '#EC9706',
+        backgroundColour:isDarkmode ? '#1E1E1E': '#EC9706',
         height: 60,
         paddingBottom: 5,
     },
 
     // style for  the header 
     headerStyle: {
-        backgroundColor: 'white',
+        backgroundColor: isDarkmode ? '#121212' : 'white',
     },
     headerTitleStyle: {
         fontWeight: 'bold',
         fontSize: 20,
+        color: isDarkmode ? 'white' : 'black'
     },
 
     // header 
@@ -511,6 +566,58 @@ const styles = StyleSheet.create({
         fontWeight: 'bold',
         color: '#444',
         textAlign: 'center'
+    },
+
+    // Setting page style
+    settingsContainer: {
+        flex: 1,
+        backgroundColor: '#f8f9fa',
+        padding: 20
+    },
+    settingsHeader: {
+        fontSize: 22,
+        fontWeight: 'bold',
+        color: '#333',
+        marginBottom: 20,
+    },
+
+    settingsOptions: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingVertical: 15,
+        backgroundColor: 'white',
+        paddingHorizontal: 20,
+        borderRadius: 10,
+        marginBottom: 10,
+        shadowColor: '#000',
+        shadowOffset: {width: 0, height: 2},
+        shadowOpacity: 0.1,
+        shadowRadius: 5,
+        elevation: 3, 
+    },
+    optionText:{
+        fontSize: 16,
+        marginLeft: 15,
+        color: '#333',
+    }, 
+    signOutText: {
+        // backgroundColor: '#rgba(35, 33, 33, 0.4)'  
+        backgroundColor: '#rgba(164, 162, 158, 0.4)', 
+    },
+
+    //darkmode 
+    darkmodeContainer: {
+        backgroundColor: '#121212',
+    },
+    darkText: {
+        color: 'black'
+    },
+    darkTextHeader: {
+        color: 'white'
     }
+
+
+
+
 })
 

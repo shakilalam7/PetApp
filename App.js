@@ -1,6 +1,8 @@
 import * as React from 'react';
+import { ThemeProvider } from './components/ThemeContent.js';
 import { View, Text, SearchBar } from 'react-native';
-import { NavigationContainer } from '@react-navigation/native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { NavigationContainer} from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import LoginScreen from './components/LoginScreen';
 import SignUpScreen from './components/SignUpScreen';
@@ -17,6 +19,7 @@ const Stack = createNativeStackNavigator();
 
 function App(){
   return (
+    <ThemeProvider>
     <NavigationContainer>
       <Stack.Navigator initialRouteName = 'FirstPage' screenOptions={{headerShown:false}}>
       {/* <Stack.Navigator initialRouteName = 'Login' screenOptions={{headerShown:false}}> */}
@@ -31,6 +34,7 @@ function App(){
         <Stack.Screen name = "Chat" component={MessagePage}/>
       </Stack.Navigator>
     </NavigationContainer>
+    </ThemeProvider>
   );
 }
 export default App;
