@@ -366,6 +366,7 @@ function Settings(){
                 <Ionicons name = "help-circle-outline" size= {24} color = {isDarkmode}></Ionicons>
                 <Text style = {[styles.optionText, isDarkmode && styles.darkText]}>Help & Support</Text>
             </TouchableOpacity>
+            
 
 
             <TouchableOpacity style = {styles.settingsOptions}>
