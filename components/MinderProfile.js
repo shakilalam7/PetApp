@@ -8,8 +8,6 @@ import { GestureHandlerRootView, TextInput } from 'react-native-gesture-handler'
 import { useTheme } from './ThemeContent';
 import { colorScheme } from 'nativewind';
 
-
-
 const Tab = createBottomTabNavigator();
 
 
