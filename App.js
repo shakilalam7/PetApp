@@ -10,7 +10,7 @@ import Recoverpassword from './components/Recoverpassword';
 import ChooseAccount from './components/ChooseAccount';
 import MinderProfile from './components/MinderProfile';
 import OwnerProfile from './components/OwnerProfile';
-import UserProfile from './components/UserProfile';
+import EditProfile from './components/EditProfile';
 import First_Page from './components/First_Page';
 import MessagePage from './components/MessagePage'
 
@@ -30,7 +30,7 @@ function App(){
         <Stack.Screen name = "ChooseAccount" component={ChooseAccount}/>
         <Stack.Screen name = "MinderProfile" component={MinderProfile}/>
         <Stack.Screen name = "OwnerProfile" component={OwnerProfile}/>
-        <Stack.Screen name = "UserProfile" component={UserProfile}/>
+        <Stack.Screen name = "EditProfile" component={EditProfile}/>
         <Stack.Screen name = "Chat" component={MessagePage}/>
       </Stack.Navigator>
     </NavigationContainer>

@@ -1,5 +1,5 @@
 
-import {View, Text, Image, StyleSheet,ScrollView, TouchableOpacity, SearchBar, useColorScheme} from 'react-native'
+import {View, Text, Image, StyleSheet,ScrollView, TouchableOpacity, SearchBar, useColorScheme, Modal, FlatList} from 'react-native'
 import React, {useState} from 'react';
 import { useNavigation} from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -197,13 +197,119 @@ function Message(){
     )
 }
 
-function UserProfile(){
+function User({}){
+
+    // const {firstName, lastName, phoneNumber, address} = route.params || {};
+    const navigation = useNavigation();
+    const {isDarkmode, toggleTheme} = useTheme();
+    const [modalVisible, setModalVisible] = useState(false);
+    const [selectedCurrency, setSelectedCurrency] = useState ({
+        symbol : '💲',
+        name: "Currency"
+    })
+    const currencies = [
+        { symbol : '￡', name: "GPB" },
+        { symbol : '💲', name: "USD" },
+        { symbol : '¥', name: "JPY" },
+        { symbol : '$', name: "AUD" },
+        { symbol : '$', name: "CAD" },
+    ];
+
+    const handleSelectedCurrency = (currency) => {
+        setSelectedCurrency (currency);
+        setModalVisible(false);
+    }
+
     return (
-        <View>
-            <Text>UserProfile</Text>
+        <View style = {[styles.userContainer, isDarkmode && styles.darkmodeContainer]}>
+            {/* add a profile image */}
+            <Image source={require('../assets/image/cute_cartoon.jpg')} style = {styles.profileImage}/>
+
+
+            {/* display the updated fields */}
+            {/* <Text style = {[styles.usernameContainer, isDarkmode && styles.darkText]}>
+            {firstName ? `${firstName} ${lastName}` : 'No name provided'}
+            </Text> */}
+
+            {/* add a username and bio */}
+            {/* <Text style = {[styles.username, isDarkmode && styles.darkText]}>Cat Mom</Text>
+                <Text style = {[styles.bio, isDarkmode && styles.darkText]}>I am a dog and a cat Mom 🐕🐈</Text> */}
+            
+            <TouchableOpacity onPress={() => navigation.push('EditProfile')} style = {styles.editbutton}>
+                <Text style = {styles.editText}>Edit Profile</Text>
+            </TouchableOpacity>
+            
+            <View style= {styles.section}>
+            <Text style={styles.sectionTitle}>Booking Preferences</Text>
+            <TouchableOpacity style = {styles.userOptions}>
+                <Ionicons name = "wallet-outline" size= {24} color = {isDarkmode}></Ionicons>
+                <Text style = {[styles.optionText, isDarkmode && styles.darkText]}>Payment Methods</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity style = {styles.userOptions} onPress={() => setModalVisible(true)}>
+                <Ionicons name = "cash-outline" size= {24} color = {isDarkmode}></Ionicons>
+                <Text style = {[styles.optionText, isDarkmode && styles.darkText]}>Currency</Text>
+                <Text style = {[styles.symbolOption, isDarkmode && styles.darkText]}>{selectedCurrency.symbol}</Text>
+
+            </TouchableOpacity>
+            
+            <Modal visible = {modalVisible}
+            animationType='slide'
+            transparent={true}
+            onRequestClose={() => setModalVisible(false)}>
+
+                <View style = {styles.modalOver}>
+                <View style = {styles.modalContainer}>
+                    <Text style = {styles.modalTitle}> Select Currency</Text>
+
+                    <FlatList data = {currencies}
+                    keyExtractor={(item) => item.name} 
+                    renderItem={({item}) => (
+                        <TouchableOpacity style={styles.currencyItem} onPress={() => handleSelectedCurrency(item)}>
+                        <Text style={styles.currencyText}>{item.symbol} {item.name}</Text>
+                        </TouchableOpacity>
+                    )}
+                    />
+                    <TouchableOpacity style={styles.closeButton} onPress={() => setModalVisible(false)}>
+                        <Text style = {styles.closeButtonText}>Close</Text>
+                    </TouchableOpacity>
+                </View>
+                </View>
+            </Modal>
+            </View>
+
+            <View style= {styles.section}>
+            <Text style={styles.sectionTitle}>Contact Preferences</Text>
+            <TouchableOpacity style = {styles.userOptions}>
+                <Ionicons name = "mail-outline" size= {24} color = {isDarkmode}></Ionicons>
+                <Text style = {[styles.optionText, isDarkmode && styles.darkText]}>Marketing Preferences</Text>
+            </TouchableOpacity>
+            </View>
+
+            <View style= {styles.section}>
+            <Text style={styles.sectionTitle}>Reminder Preferences</Text>
+            <TouchableOpacity style = {styles.userOptions}>
+                <Ionicons name = "alarm-outline" size= {24} color = {isDarkmode}></Ionicons>
+                <Text style = {[styles.optionText, isDarkmode && styles.darkText]}>Reminder</Text>
+            </TouchableOpacity>
+            </View>
+
+            <View style= {styles.section}>
+            <Text style={styles.sectionTitle}>More</Text>
+            <TouchableOpacity style = {styles.userOptions}>
+                <Ionicons name = "help-circle-outline" size= {24} color = {isDarkmode}></Ionicons>
+                <Text style = {[styles.optionText, isDarkmode && styles.darkText]}>FAQ</Text>
+            </TouchableOpacity>
+       
+            <TouchableOpacity style = {styles.userOptions}>
+                <Ionicons name = "book-outline" size= {24} color = {isDarkmode}></Ionicons>
+                <Text style = {[styles.optionText, isDarkmode && styles.darkText]}>History</Text>
+            </TouchableOpacity>
+            </View>
         </View>
     )
 }
+
 
 function Settings(){
     const navigation = useNavigation();
@@ -236,19 +342,38 @@ function Settings(){
             </TouchableOpacity>
 
             <TouchableOpacity style = {styles.settingsOptions}>
+                <Ionicons name = "chatbubble-ellipses-outline" size= {24} color = {isDarkmode}></Ionicons>
+                <Text style = {[styles.optionText, isDarkmode && styles.darkText]}>Feedback</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity style = {styles.settingsOptions}>
+                <Ionicons name = "alarm-outline" size= {24} color = {isDarkmode}></Ionicons>
+                <Text style = {[styles.optionText, isDarkmode && styles.darkText]}>Reminder</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity style = {styles.settingsOptions}>
                 <Ionicons name = "lock-closed-outline" size= {24} color = {isDarkmode}></Ionicons>
                 <Text style = {[styles.optionText, isDarkmode && styles.darkText]}>Privacy  & Security</Text>
             </TouchableOpacity>
 
             <TouchableOpacity style = {styles.settingsOptions}>
-                <Ionicons name = "wallet-outline" size= {24} color = {isDarkmode}></Ionicons>
+                <Ionicons name = "wallet-outline" size= {24} color = {isDarkmode ? "white" : "black"}> </Ionicons>
                 <Text style = {[styles.optionText, isDarkmode && styles.darkText]}>My Subscription</Text>
             </TouchableOpacity>
+            
 
             <TouchableOpacity style = {styles.settingsOptions}>
                 <Ionicons name = "help-circle-outline" size= {24} color = {isDarkmode}></Ionicons>
                 <Text style = {[styles.optionText, isDarkmode && styles.darkText]}>Help & Support</Text>
             </TouchableOpacity>
+            
+
+
+            <TouchableOpacity style = {styles.settingsOptions}>
+                <Ionicons name = "cog-outline" size= {24} color = {isDarkmode}></Ionicons>
+                <Text style = {[styles.optionText, isDarkmode && styles.darkText]}>System Settings</Text>
+            </TouchableOpacity>
+
 
             <TouchableOpacity style = {[styles.settingsOptions, isDarkmode && styles.signOutText]} onPress={handlesignOut}>
                 <Ionicons name = "log-out-outline" size= {24} color = "#E63946"></Ionicons>
@@ -283,7 +408,7 @@ export default function OwnerProfile() {
                 iconName = focused ? 'search' : 'search-outline';}
             else if (route.name === 'Message'){
                 iconName = focused ? 'chatbubble' : 'chatbubble-outline';}
-            else if (route.name === 'UserProfile'){
+            else if (route.name === 'User'){
                 iconName = focused ? 'person' : 'person-outline';}
             else if (route.name === 'Settings'){
                 iconName = focused ? 'settings' : 'settings-outline';}
@@ -330,7 +455,7 @@ export default function OwnerProfile() {
     <Tab.Screen name = "Home" component={HomeScreen} options = {{title: 'Welcome👋🏽'}}/>
     <Tab.Screen name = "Search" component={Search}/>
     <Tab.Screen name = "Message" component={Message}/>
-    <Tab.Screen name = "UserProfile" component={UserProfile}/>
+    <Tab.Screen name = "User" component={User}/>
     <Tab.Screen name = "Settings" component={Settings}/>
     </Tab.Navigator>
   );
@@ -454,27 +579,6 @@ const styles = StyleSheet.create({
         fontSize: 16,
         color: '#666'
     },
-
-    // mybookingInfoContainer: {
-    //     backgroundColor: 'rgba(182, 179, 179, 0.4)',
-    //     padding: 10,
-    //     width: '90%',
-    //     borderRadius: 5
-        
-    // },
-    // mybookingInfoContainer1: {
-    //     backgroundColor: 'rgba(182, 179, 179, 0.4)',
-    //     top: 15,
-    //     width: '90%',
-    //     borderRadius: 5
-    // },
-    // mybookingInfoContainer2: {
-    //     backgroundColor: 'rgba(182, 179, 179, 0.4)',
-    //     top: 15,
-    //     width: '90%',
-    //     borderRadius: 5,
-    //     marginTop: 10
-    // },
     //scroller container
     scrollContainer:{
         flex: 2,
@@ -614,10 +718,113 @@ const styles = StyleSheet.create({
     },
     darkTextHeader: {
         color: 'white'
+    },
+
+    userContainer: {  // css styling for user
+        flex: 1,
+        alignItems: 'center',
+        padding: 20,
+        backgroundColor: '#f8f9fa',
+    },
+    profileImage: {
+        width: 100,
+        height: 100,
+        borderRadius: 50,
+        marginTop: 10,
+        borderWidth: 4,
+        borderColor: "#A855F7"
+    },
+    bio: {
+        fontSize: 14,
+        color: "gray",
+        marginTop: 5,
+    },
+    username: {
+        fontSize: 22,
+        fontWeight: 'bold',
+        marginTop: 10,
+    },
+    editbutton: {
+        backgroundColor: '#A855F7',
+        borderRadius: 50,
+        padding: 10,
+        top: 15,
+        marginBottom: 35
+    },
+    userOptions: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        padding: 12,
+        backgroundColor: 'white',
+        paddingHorizontal: 10,
+        borderRadius: 10,
+        marginBottom: 10,
+        shadowColor: '#000',
+        shadowOffset: {width: 8, height: 2},
+        shadowOpacity: 0.1,
+        shadowRadius: 5,
+        elevation: 3, 
+    },
+    section:{
+        width: '100%',
+        marginTop: 20
+    }, 
+    sectionTitle:{
+        fontSize: 18,
+        fontWeight: 'bold',
+        color: '#444',
+        marginBottom: 10
+    },
+    currencySymbol: {
+        maginLeft: "auto",
+        fontSize: 18,
+        fontWeight: "bold"
+    },
+    modalOver: {
+        flex:1,
+        justifyContent: "flex-end",
+        backgroundColor: "rgba(0,0,0,0.5)",
+    },
+
+    modalContainer: {
+        backgroundColor: "#fff",
+        padding: 20,
+        borderTopLeftRadius: 20,
+        borderTopRightRadius: 20, 
+    },
+     
+    modalTitle: {
+        fontSize: 20,
+        fontWeight: "bold",
+        marginBottom: 10
+    },
+
+    currencyItem: {
+        padding: 15,
+        borderBottomColor: "#ddd",
+        borderBottomWidth: 1,
+    },
+    currencyText: {
+        fontSize: 15
+    },
+
+    closeButton: {
+        marginTop: 20,
+        alignSelf: "center",
+        backgroundColor: '#007AFF',
+        paddingHorizontal: 20,
+        paddingVertical: 10,
+        borderRadius: 20
+    },
+    closeButtonText: {
+        fontSize: 16,
+        fontWeight: 'bold'
+    },
+    symbolOption: {
+        flexDirection: 'row',
+        left: 240
     }
-
-
-
+    
 
 })
 

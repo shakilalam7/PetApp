@@ -9,21 +9,22 @@ export default function LoginScreen(){
     const navigation = useNavigation();
     const [passwordVisible, setPasswordVisible] = useState(false); // set visibility for the eye icon
     const [seletRoles, setSelectedRoles] = useState(null)
+    
     return(
 
         // background image
         <View style = {styles.container}>
             <Image style =  {styles.backgroundImage}
             source = {require('../assets/image/back.jpg')}/> 
-            
             <StatusBar style="auto"/>
+
             
             {/* light */}
             <View style =  {styles.lightContainer}>
                 <Animated.Image entering = {FadeInUp.delay(200).duration(1000).springify()}
                 style = {styles.image1} 
                     source = {require('../assets/image/pexels-weekendplayer-132340-removebg-preview.png')}/>
-
+                    
                 <Animated.Image entering = {FadeInUp.delay(300).duration(1000).springify()} 
                 style = {styles.image2} 
                 source = {require('../assets/image/pexels-weekendplayer-132340-removebg-preview.png')}/>
