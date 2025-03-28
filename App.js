@@ -7,12 +7,13 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import LoginScreen from './components/LoginScreen';
 import SignUpScreen from './components/SignUpScreen';
 import Recoverpassword from './components/Recoverpassword';
-import ChooseAccount from './components/ChooseAccount';
+import PetDetails from './components/PetDetails.js'
 import MinderProfile from './components/MinderProfile';
 import OwnerProfile from './components/OwnerProfile';
 import EditProfile from './components/EditProfile';
 import First_Page from './components/First_Page';
 import MessagePage from './components/MessagePage'
+import BookingScreen from './components/BookingScreen'
 
 
 const Stack = createNativeStackNavigator();
@@ -27,11 +28,12 @@ function App(){
         <Stack.Screen name = "Login" component = {LoginScreen}/>
         <Stack.Screen name = "SignUp" component = {SignUpScreen}/>
         <Stack.Screen name = "Recoverpassword" component = {Recoverpassword}/>
-        <Stack.Screen name = "ChooseAccount" component={ChooseAccount}/>
+        <Stack.Screen name = "PetDetails" component={PetDetails}/>
         <Stack.Screen name = "MinderProfile" component={MinderProfile}/>
         <Stack.Screen name = "OwnerProfile" component={OwnerProfile}/>
         <Stack.Screen name = "EditProfile" component={EditProfile}/>
         <Stack.Screen name = "Chat" component={MessagePage}/>
+        <Stack.Screen name = "BookingScreen" component={BookingScreen}/>
       </Stack.Navigator>
     </NavigationContainer>
     </ThemeProvider>

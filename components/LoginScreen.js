@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar'
 import Animated, {FadeIn, FadeInUp, FadeOut} from 'react-native-reanimated';
 import { useNavigation } from '@react-navigation/native';
 import {Ionicons} from '@expo/vector-icons';
+import { italic } from 'react-native-rapi-ui/constants/typography';
 
 export default function LoginScreen(){
     const navigation = useNavigation();
@@ -211,7 +212,8 @@ const styles = StyleSheet.create({
 
     LoginbuttonText: {
         fontSize: 16,
-        fontWeight: 'bold'
+        fontWeight: 'bold',
+        color: 'white'
     },
 
     usersignup: {
@@ -229,14 +231,18 @@ const styles = StyleSheet.create({
     linkText: {
         left: 170,
         bottom: 30,
-        padding: 2
+        padding: 2,
+        textDecorationLine: 'underline',
+        fontStyle: 'italic'
     },
     buttonTexts: {
         top: 30,
         textAlign: 'center',
     },
     buttonText:{
-        fontWeight: 'bold'
+        fontWeight: 'bold',
+        color: 'white',
+        fontSize: 15
     }
     
 
