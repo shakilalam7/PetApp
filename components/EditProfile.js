@@ -24,6 +24,7 @@ export default function EditProfile(){
   const [address, setAddress] = useState('');
   const [postcode, setPostcode] = useState('');
 
+
   //function to get the change an image
   const pickImage = async() => {
   let result = await ImagePicker.launchImageLibraryAsync({

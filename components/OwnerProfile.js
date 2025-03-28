@@ -30,32 +30,46 @@ function HomeScreen(){
             <View style={styles.images}>
                 <View style={styles.petRow}>
 
+                <TouchableOpacity onPress={() => navigation.navigate('PetDetails', {petName: 'Marco', petImage: require('../assets/image/cute_dog.png')})} 
+                style = {styles.viewPetProfile}>
                 <View style={styles.petItem}>
                     <Image style = {styles.cardsImage}
                     source = {require('../assets/image/cute_dog.png')}/>
                     <Text style = {styles.cardText}> Marco</Text>
                 </View>
+                </TouchableOpacity>
     
+                <TouchableOpacity onPress={() => navigation.navigate('PetDetails', {petName: 'Simba', petImage: require('../assets/image/cute_dog.png')})} 
+                style = {styles.viewPetProfile}>
                 <View style={styles.petItem}>
                     <Image style = {styles.cardsImage}
-                        source = {require('../assets/image/cute_dog.png')}/>
-                        <Text style = {styles.cardText}> Simba</Text>
-                    </View>
+                    source = {require('../assets/image/cute_dog.png')}/>
+                    <Text style = {styles.cardText}> Simba</Text>
+                </View>
+                </TouchableOpacity>
                 </View>
 
                 <View style={styles.petRow}>
+
+                <TouchableOpacity onPress={() => navigation.navigate('PetDetails', {petName: 'Bolt', petImage: require('../assets/image/cute_dog.png')})} 
+                style = {styles.viewPetProfile}>
                 <View style={styles.petItem}>
                     <Image style = {styles.cardsImage}
-                        source = {require('../assets/image/cute_dog.png')}/>
-                        <Text style = {styles.cardText}> Bolt</Text>
+                    source = {require('../assets/image/cute_dog.png')}/>
+                    <Text style = {styles.cardText}> Bolt</Text>
                 </View>
+                </TouchableOpacity>
     
+                <TouchableOpacity onPress={() => navigation.navigate('PetDetails', {petName: 'Marco', petImage: require('../assets/image/cute_dog.png')})} 
+                style = {styles.viewPetProfile}>
                 <View style={styles.petItem}>
-                    <Image style = {styles.addPetImage}
-                        source = {require('../assets/image/plus-sign-vector-icon-removebg-preview.png')}/>
-                        <Text style = {styles.cardText}> Add more</Text>
+                    <Image style = {styles.cardsImage}
+                    source = {require('../assets/image/plus-sign-vector-icon-removebg-preview.png')}/>
+                    <Text style = {styles.cardText}> Add more</Text>
                 </View>
+                </TouchableOpacity>
             </View>
+   
         </View>
         </View>
     
@@ -438,13 +452,13 @@ export default function OwnerProfile() {
 
     // header 
     headerLeft: () => (
-        <TouchableOpacity onPress={() => navigation.goBack()}>
+        <TouchableOpacity onPress={() => navigation.navigate('Login')}>
             <Ionicons name = "arrow-back" size={24} color={"black"}/>
         </TouchableOpacity>
     ),
 
     headerRight:() => (
-        <TouchableOpacity onPress={() => navigation.goBack()}>
+        <TouchableOpacity onPress={() => navigation.navigate('Login')}>
         <Image style = {styles.userImage}
                     source = {require('../assets/image/icon.png')}/>
     </TouchableOpacity>
