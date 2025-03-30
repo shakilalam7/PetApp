@@ -1,275 +1,251 @@
-import {View, Text, Image, StyleSheet,TextInput, TouchableOpacity} from 'react-native'
-import React, { useState } from 'react'
-import { StatusBar } from 'expo-status-bar'
-import Animated, {FadeIn, FadeInUp, FadeOut} from 'react-native-reanimated';
-import { useNavigation } from '@react-navigation/native';
-import { Menu, Button, Divider, Provider } from 'react-native-paper';
+"use client"
 
-export default function SignUpScreen(){
-    const navigation = useNavigation();
-    const [visible, setVisible] = useState(false);
-    const [role, setRole] = useState('Register as');
+import { useState, useEffect } from "react"
+import {
+  View,
+  Text,
+  StyleSheet,
+  TextInput,
+  TouchableOpacity,
+  Alert,
+  SafeAreaView,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+} from "react-native"
+import { StatusBar } from "expo-status-bar"
+import Animated, { FadeInUp } from "react-native-reanimated"
+import { useNavigation } from "@react-navigation/native"
+import { registerUser } from "../firebase/auth"
+import { useAuth } from "./AuthContext"
 
-    const openMenu = () => setVisible(true);
-    const closeMenu = () => setVisible(false);
+export default function SignUpScreen() {
+  const navigation = useNavigation()
+  const { currentUser, userData } = useAuth()
+  const [username, setUsername] = useState("")
+  const [email, setEmail] = useState("")
+  const [password, setPassword] = useState("")
+  const [confirmPassword, setConfirmPassword] = useState("")
+  const [loading, setLoading] = useState(false)
 
-    return(
+  // Check if user is already logged in
+  useEffect(() => {
+    if (currentUser && userData) {
+      console.log("User already logged in, redirecting to profile")
+      if (userData.userType === "Owner") {
+        navigation.replace("OwnerProfile")
+      } else if (userData.userType === "Minder") {
+        navigation.replace("MinderProfile")
+      } else {
+        navigation.replace("ChooseAccount")
+      }
+    }
+  }, [currentUser, userData, navigation])
 
-        <Provider>
-        <View style = {styles.container}>
-            {/* <Image style =  {styles.backgroundImage}
-            source = {require('../assets/image/back.jpg')}/> */}
-            
-            <StatusBar style="auto"/>
-            
-            {/* light */}
-            <View style =  {styles.ImageRow}>
-                <Animated.Image entering = {FadeInUp.delay(200).duration(1000).springify()}
-                style = {styles.image1} 
-                    source = {require('../assets/image/pexels-weekendplayer-132340-removebg-preview.png')}/>
+  const handleSignUp = async () => {
+    // Basic validation
+    if (!username || !email || !password || !confirmPassword) {
+      Alert.alert("Error", "Please fill in all fields")
+      return
+    }
 
+    if (password !== confirmPassword) {
+      Alert.alert("Error", "Passwords do not match")
+      return
+    }
 
-                <Animated.Image entering = {FadeInUp.delay(300).duration(1000).springify()} 
-                style = {styles.image2} 
-                source = {require('../assets/image/pexels-weekendplayer-132340-removebg-preview.png')}/>
-            </View>
+    setLoading(true)
+    try {
+      console.log(`Attempting to register user: ${email}`)
+      // Register user as an Owner by default
+      const result = await registerUser(email, password, username, "Owner")
 
-        { /* title and form */}
-        <Text style = {styles.text}>
-            SignUp
-            </Text>
+      if (result.success) {
+        console.log("Registration successful")
 
-        {/* form */}
-    <View style = {styles.signInContainer}>
-        <View >
-        <TextInput style = {styles.userinput} placeholder='Username' placeholderTextColor={'white'}></TextInput>
-        <TextInput style = {styles.userinput} placeholder='Email' placeholderTextColor={'white'}></TextInput>
-        <TextInput style = {styles.passwordinput} placeholder='Password' secureTextEntry placeholderTextColor={'white'}/>
-        <TextInput style = {styles.c_passwordinput} placeholder='Confirm password' secureTextEntry placeholderTextColor={'white'}/>
-        </View>
-    </View>
+        // Navigate directly to OwnerProfile
+        navigation.reset({
+          index: 0,
+          routes: [{ name: "OwnerProfile" }],
+        })
+      } else {
+        console.log("Registration failed:", result.error)
+        Alert.alert("Error", result.error)
+      }
+    } catch (error) {
+      console.error("Registration error:", error)
+      Alert.alert("Error", error.message)
+    } finally {
+      setLoading(false)
+    }
+  }
 
-    {/* drop down button */}
+  return (
+    <SafeAreaView style={styles.safeArea}>
+      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.container}>
+        <ScrollView contentContainerStyle={styles.scrollContent}>
+          <StatusBar style="light" />
 
-    <View style = {styles.dropdownContainer}>
-        <Menu visible = {visible} onDismiss = {closeMenu}
-        anchor = {
-            <Button mode='contained' onPress = {openMenu} style = {styles.dropdownButton}>
-                {role}
-            </Button>
-        }>
-            <Menu.Item onPress={() => { setRole('Register as Minder'); closeMenu(); }} title = "Register as Minder" style = {styles.signupText}/>
-                <Divider/>
-                <Menu.Item onPress={() => { setRole('Register as Owner'); closeMenu(); }} title = "Register as Owner" style = {styles.signupText}/>
-                </Menu>
-            </View>
+          {/* Images at the top */}
+          <View style={styles.imageContainer}>
+            <Animated.Image
+              entering={FadeInUp.delay(200).duration(1000).springify()}
+              style={styles.image1}
+              source={require("../assets/image/pexels-weekendplayer-132340-removebg-preview.png")}
+            />
+            <Animated.Image
+              entering={FadeInUp.delay(300).duration(1000).springify()}
+              style={styles.image2}
+              source={require("../assets/image/pexels-weekendplayer-132340-removebg-preview.png")}
+            />
+          </View>
 
-    <Text style = {styles.orText}>OR</Text>
+          {/* Title */}
+          <Text style={styles.title}>SignUp</Text>
 
-    <View style = {styles.buttonContainer}>
-        <TouchableOpacity style = {styles.usersubmit}>
-            <Text style = {styles.buttonText}>SignUp</Text></TouchableOpacity>
-   
-            <TouchableOpacity style = {styles.linkButton}>
-                <Text style = {styles.buttonTexts}>Already have an account?</Text></TouchableOpacity>
-        
-            <TouchableOpacity onPress={() => navigation.push('Login')} style = {styles.userlogin}>
-            <Text style = {styles.loginText}>Login Here</Text>
+          {/* Form */}
+          <View style={styles.formContainer}>
+            <TextInput
+              style={styles.input}
+              placeholder="Username"
+              placeholderTextColor="white"
+              value={username}
+              onChangeText={setUsername}
+            />
+
+            <TextInput
+              style={styles.input}
+              placeholder="Email"
+              placeholderTextColor="white"
+              value={email}
+              onChangeText={setEmail}
+              keyboardType="email-address"
+              autoCapitalize="none"
+            />
+
+            <TextInput
+              style={styles.input}
+              placeholder="Password"
+              placeholderTextColor="white"
+              secureTextEntry
+              value={password}
+              onChangeText={setPassword}
+            />
+
+            <TextInput
+              style={styles.input}
+              placeholder="Confirm password"
+              placeholderTextColor="white"
+              secureTextEntry
+              value={confirmPassword}
+              onChangeText={setConfirmPassword}
+            />
+
+            <TouchableOpacity style={styles.signupButton} onPress={handleSignUp} disabled={loading}>
+              <Text style={styles.buttonText}>{loading ? "Signing Up..." : "SignUp"}</Text>
             </TouchableOpacity>
-        </View>
-      </View>
-    </Provider>
+          </View>
 
-    );
+          {/* Login link */}
+          <View style={styles.loginContainer}>
+            <Text style={styles.loginText}>Already have an account?</Text>
+            <TouchableOpacity onPress={() => navigation.push("Login")} style={styles.loginButton}>
+              <Text style={styles.loginButtonText}>Login Here</Text>
+            </TouchableOpacity>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  )
 }
 
 const styles = StyleSheet.create({
-    container: {
-        flex:1,
-        justifyContent: 'center',
-        alignContent: 'center',
-        backgroundColor: '#EC9706'
-    },
-    
-    backgroundImage: {
-    },
+  safeArea: {
+    flex: 1,
+    backgroundColor: "#EC9706",
+  },
+  container: {
+    flex: 1,
+  },
+  scrollContent: {
+    flexGrow: 1,
+    paddingBottom: 30,
+  },
+  imageContainer: {
+    flexDirection: "row",
+    justifyContent: "space-around",
+    alignItems: "center",
+    marginTop: 50,
+    marginBottom: 20,
+  },
+  image1: {
+    height: 225,
+    width: 90,
+  },
+  image2: {
+    height: 160,
+    width: 65,
+  },
+  title: {
+    fontSize: 24,
+    fontWeight: "bold",
+    color: "white",
+    textAlign: "center",
+    marginBottom: 30,
+  },
+  formContainer: {
+    paddingHorizontal: 30,
+    marginBottom: 20,
+  },
+  input: {
+    height: 50,
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: 15,
+    marginBottom: 20,
+    color: "white",
+    backgroundColor: "rgba(255, 255, 255, 0.1)",
+  },
+  signupButton: {
+    backgroundColor: "blue",
+    height: 50,
+    borderRadius: 30,
+    justifyContent: "center",
+    alignItems: "center",
+    marginTop: 10,
+  },
+  buttonText: {
+    color: "white",
+    fontSize: 16,
+    fontWeight: "bold",
+  },
+  loginContainer: {
+    flexDirection: "column",
+    alignItems: "center",
+    marginTop: 20,
+  },
+  loginText: {
+    color: "white",
+    fontSize: 16,
+    fontStyle: "italic",
+    marginBottom: 10,
+  },
+  loginButton: {
+    padding: 10,
+  },
+  loginButtonText: {
+    color: "blue",
+    fontWeight: "bold",
+    fontSize: 17,
+  },
+})
 
-    signInContainer: {
-        padding: 10,
-        cursor: 'pointer'
-  
-    },
 
-    ImageRow: {
-        flexDirection: 'row',
-        justifyContent: 'space-around',
-        width: '100%',
-        position: 'absolute',
-        top: 100,
-        zIndex:20,
-        elevation: 20,
-    },
-    image2: {
-        height:160,
-        width:65,
-        zIndex: 20,
-        elevation: 20
-    },
 
-    image1: {
-        height: 225,
-        width:90,
-        zIndex: 20,
-        elevation: 20
-    },
-    text: {
-        position: 'absolute',
-        color: 'white',
-        fontSize: 24,
-        fontWeight: 'bold',
-        bottom: 700,
-        display:'flex',
-        left: 160
-    },
 
-    form:{
-        width: '100%',
-        alignItems:'center',
-    },
 
-    userinput: {
-        height: 50,
-        width: '90%',
-        borderWidth: 1,
-        borderRadius: 10,
-        bottom: -300,
-        paddingHorizontal: 10,
-        marginBottom: 15,
-        left: 30,
-    },
-    passwordinput: {
-        height: 50,
-        width: '90%',
-        borderWidth: 1,
-        borderRadius: 10,
-        top: 295,
-        marginBottom: 25,
-        paddingHorizontal: 10,
-        left: 30
-    },
 
-    c_passwordinput: {
-        height: 50,
-        width: '90%',
-        borderWidth: 1,
-        borderRadius: 10,
-        bottom: -286,
-        paddingHorizontal: 10,
-        marginBottom: 25,
-        left: 30
-    },
 
-    usersubmit: {
-        backgroundColor: 'blue',
-        fontSize:20,
-        padding: 15,
-        width: '30%',
-        borderRadius: 30,
-        alignItems: 'center',
-        marginBottom: 20,
-        top: 155,
-        right: 1,
-    },
-    buttonContainer: {
-        alignItems: 'center',
-        justifyContent: 'center',
-        marginTop: 20,
 
-    },
 
-    buttonText: {
-        fontSize: 16,
-        fontWeight:'bold',
-        color: 'white'
-    },
-    
-    buttonTexts: {
-        fontSize: 16,
-        fontStyle:'italic',
-        top: 100,
-        right: 50,
-        margin: 90,
-    },
-
-    userlogin: {
-        fontSize:20,
-        padding: 15,
-        width: '30%',
-        borderRadius: 30,
-        alignItems: 'center',
-    },
-
-    loginText:{
-        color: 'blue',
-        fontWeight: 'bold',
-        fontSize: 17,
-        top: -25,
-        left: 90
-    },
-
-    linkText: {
-        textDecorationLine: 'underline',
-        fontSize: 14,
-        fontStyle: 'italic',
-        fontWeight: 'bold',
-        marginTop: -130,
-        margin: 100,  
-    },
-
-    // dropdown styling
-    dropdownContainer:{
-        alignItems: 'center',
-        marginBottom: 20,
-        paddingTop: 180,
-        top: 140,
-        position: 'relative'
-    },
-
-    dropdownButton:{
-        backgroundColor: 'blue',
-        width: '80%',
-        padding: 5,
-        borderRadius: 30
-    },
-
-    orText:{
-        left: 200,
-        top: 150,
-        fontWeight: 'bold',
-        fontSize: '20'
-    },
-
-    dogfootContainer:{
-        justifyContent: 'center',
-        alignItems: 'center',
-        marginVertical:10,
-        position: 'absolute',
-        top: '73%',
-        left: '70%',
-
-    },
-    dogfoot: {
-        width: 90,
-        height: 100,
-    },
-
-    dogfoots: {
-        width: 90,
-        height: 100,
-        top: '2%',
-        left: '-180%',
-    }
-    
-
-});
 
