@@ -14,6 +14,7 @@ import EditProfile from './components/EditProfile';
 import First_Page from './components/First_Page';
 import MessagePage from './components/MessagePage'
 import BookingScreen from './components/BookingScreen'
+import AddPet from './components/AddPet'
 
 
 const Stack = createNativeStackNavigator();
@@ -34,6 +35,7 @@ function App(){
         <Stack.Screen name = "EditProfile" component={EditProfile}/>
         <Stack.Screen name = "Chat" component={MessagePage}/>
         <Stack.Screen name = "BookingScreen" component={BookingScreen}/>
+        <Stack.Screen name = "AddPet" component={AddPet}/>
       </Stack.Navigator>
     </NavigationContainer>
     </ThemeProvider>

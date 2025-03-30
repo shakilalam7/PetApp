@@ -84,23 +84,10 @@ const styles = StyleSheet.create({
         marginHorizontal: 5
     },
 
-    //styling for the button
-    bookButton: {
-        marginTop: 20,
-        backgroundColor: 'blue',
-        padding: 26,
-        borderRadius: 10,
-        width: '80%',
-        alignItems: 'center',
-    },
-    bookButtonText: {
-        color: 'white',
-        fontWeight: 'bold'
-    },
     // arrow back 
     f_arrow:{
-        bottom: 150,
-        right: 160
+        bottom: 80,
+        right: 170
       },
       age: {
         backgroundColor: 'rgb(245,218,189)'
@@ -113,17 +100,41 @@ const styles = StyleSheet.create({
       },
     
     aboutContainer: {
-        flex: 0.2,
-        backgroundColor: 'rgb(173, 152, 152)',
+        // backgroundColor: 'rgb(173, 152, 152)',
+        // backgroundColor:'#D4EAE1',
         width: '100%',
         top: 20,
-        borderTopLeftRadius: 10
+        borderTopLeftRadius: 10,
+        marginTop: 20,
+        flexShrink: 1,
+        padding: 10
+
     },
     petAboutTitle:{
         fontWeight: 'bold',
         fontSize: 20,
-        top: 15
-    }
+        textAlign: 'center'
+    },
+    petAboutText: {
+        fontSize: 16,
+        textAlign: 'justify',
+        padding: 10,
+        lineHeight: 24
+    },
+
+     //styling for the button
+     bookButton: {
+        marginTop: 80,
+        backgroundColor: 'blue',
+        padding: 26,
+        borderRadius: 10,
+        width: '80%',
+        alignItems: 'center',
+    },
+    bookButtonText: {
+        color: 'white',
+        fontWeight: 'bold'
+    },
 
     
 });
