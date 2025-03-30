@@ -1,150 +1,161 @@
-import {View, Text, Image, StyleSheet,TextInput, TouchableOpacity} from 'react-native'
-import React from 'react'
-import { StatusBar } from 'expo-status-bar'
-import Animated, {FadeIn, FadeInUp, FadeOut} from 'react-native-reanimated';
-import { useNavigation } from '@react-navigation/native';
-import { useState } from 'react'
+"use client"
+
+import { View, Text, StyleSheet, TextInput, TouchableOpacity, Alert } from "react-native"
+import { useNavigation } from "@react-navigation/native"
+import { useState } from "react"
+import { resetPassword } from "../firebase/auth"
 
 export default function Recoverpassword() {
-  const navigation = useNavigation(); // for navigation between pages
-  const [showPasswordFields, setShowPasswordFields] = useState(false); // use to set the visibilty
+  const navigation = useNavigation() // for navigation between pages
+  const [showPasswordFields, setShowPasswordFields] = useState(false) // use to set the visibilty
+  const [email, setEmail] = useState("")
+  const [newPassword, setNewPassword] = useState("")
+  const [confirmPassword, setConfirmPassword] = useState("")
+  const [loading, setLoading] = useState(false)
+
+  const handleResetPassword = async () => {
+    if (!email) {
+      Alert.alert("Error", "Please enter your email address")
+      return
+    }
+
+    setLoading(true)
+    try {
+      const result = await resetPassword(email)
+
+      if (result.success) {
+        Alert.alert("Password Reset Email Sent", "Please check your email for instructions to reset your password.", [
+          { text: "OK", onPress: () => navigation.navigate("Login") },
+        ])
+      } else {
+        Alert.alert("Error", result.error)
+      }
+    } catch (error) {
+      Alert.alert("Error", error.message)
+    } finally {
+      setLoading(false)
+    }
+  }
 
   return (
-  <View style = {styles.container}>
-    <Text style = {styles.text}>Recover password</Text> 
+    <View style={styles.container}>
+      <Text style={styles.text}>Recover password</Text>
 
       {/* form */}
-  <View >
-      <Text style= {styles.mailtext}>Enter your email</Text>
-      <TextInput style = {styles.userinput} placeholder='email' placeholderTextColor={'#aaa'}></TextInput>
+      <View>
+        <Text style={styles.mailtext}>Enter your email</Text>
+        <TextInput
+          style={styles.userinput}
+          placeholder="email"
+          placeholderTextColor={"#aaa"}
+          value={email}
+          onChangeText={setEmail}
+          keyboardType="email-address"
+          autoCapitalize="none"
+        />
+      </View>
+
+      <View>
+        <TouchableOpacity onPress={handleResetPassword} disabled={loading} style={styles.resetButton}>
+          <Text style={styles.resetButtonText}>{loading ? "Sending..." : "Reset Password"}</Text>
+        </TouchableOpacity>
+      </View>
+
+      <View style={styles.backbuttonContainer}>
+        <TouchableOpacity onPress={() => navigation.navigate("Login")} style={styles.userback}>
+          <Text style={styles.buttonText}>Back</Text>
+        </TouchableOpacity>
+      </View>
     </View>
-
-     <View>
-      <TouchableOpacity onPress={() => setShowPasswordFields (!showPasswordFields)}>
-      <Image style = {styles.dog_arrow} 
-          source = {require('../assets/image/dog_arrow-2559160135-removebg-preview.png')}/>
-          </TouchableOpacity>
-    </View>
-
-
-    {showPasswordFields && (
-      <>
-      <View >
-      <Text style= {styles.mailtext}>New Password</Text>
-      <TextInput style = {styles.userinput} placeholder='password' placeholderTextColor={'#aaa'} secureTextEntry/>
-    </View>
-
-    <View >
-      <Text style= {styles.passwordtext}>Re-enter New Password</Text>
-      <TextInput style = {styles.userinput} placeholder='password' placeholderTextColor={'#aaa'} secureTextEntry/>
-    </View>
-
-
-  <View>
-    <TouchableOpacity onPress={() => navigation.navigate('Login')} style = {styles.continue}>
-        <Text style = {styles.buttonText}>Continue</Text>
-      </TouchableOpacity>
-  </View>
-  </>
-)}
-
-<View style = {styles.backbuttonContainer}>
-  <TouchableOpacity onPress={() => navigation.navigate('Login')} style = {styles.userback}>
-        <Text style = {styles.buttonText}>Back</Text>
-      </TouchableOpacity>
-    </View>
-
-  </View>
-
-  );
+  )
 }
-
 
 // style
 const styles = StyleSheet.create({
-  container:{
+  container: {
     flex: 1,
   },
 
-  text:{
+  text: {
     padding: 80,
-    backgroundColor: 'gray',
-    fontWeight: 'bold',
-    fontStyle: 'italic',
-    textAlign: 'center'
-},
-// email/password input
+    backgroundColor: "gray",
+    fontWeight: "bold",
+    fontStyle: "italic",
+    textAlign: "center",
+  },
+  // email/password input
   userinput: {
     borderRadius: 8,
-    backgroundColor: '#C0C0C0',
+    backgroundColor: "#C0C0C0",
     padding: 20,
-    width: '70%',
+    width: "70%",
     paddingHorizontal: 10,
-    color: '#000000',
+    color: "#000000",
     marginBottom: 30,
-    marginLeft: 40
-},
-//back button
+    marginLeft: 40,
+  },
+  //back button
   userback: {
-      borderRadius: 5,
-      backgroundColor: 'green',
-      width: 90,
-      fontSize:20,
-      padding: 12,
-      marginLeft: 50,
-      alignItems: 'center'
+    borderRadius: 5,
+    backgroundColor: "green",
+    width: 90,
+    fontSize: 20,
+    padding: 12,
+    marginLeft: 50,
+    alignItems: "center",
   },
 
- //text of the continue button
+  //text of the continue button
   buttonText: {
     fontSize: 16,
-    fontWeight:'bold',
+    fontWeight: "bold",
   },
 
   //text of the mailtext
-  mailtext:{
+  mailtext: {
     padding: 20,
-    textAlign:'center',
+    textAlign: "center",
     marginRight: 220,
   },
 
   //text of the password
   passwordtext: {
-    textAlign:'center',
+    textAlign: "center",
     padding: 20,
     marginRight: 170,
   },
 
   //dog logo
-  dog_arrow :{
+  dog_arrow: {
     width: 100,
-    height:80,
-    resizeMode: 'contain',
+    height: 80,
+    resizeMode: "contain",
     marginTop: -100,
     marginLeft: 300,
-
   },
 
-  //continue botton
-  continue: {
+  resetButton: {
+    backgroundColor: "purple",
     borderRadius: 5,
-    backgroundColor: 'purple',
-    width: '50%',
-    fontSize:20,
+    width: "50%",
     padding: 13,
     marginTop: 20,
-    margin: 150,
-    alignItems: 'center',
-    marginLeft: 80,
-},
+    alignItems: "center",
+    alignSelf: "center",
+  },
 
-// backbutton
-backbuttonContainer: {
-  position:'absolute',
-  bottom: 20,
-  left: '10%',
-  margin: 60,
-  transform: [{translateX: -45}],
-},
+  resetButtonText: {
+    fontSize: 16,
+    fontWeight: "bold",
+    color: "white",
+  },
 
-});
+  // backbutton
+  backbuttonContainer: {
+    position: "absolute",
+    bottom: 20,
+    left: "10%",
+    margin: 60,
+    transform: [{ translateX: -45 }],
+  },
+})

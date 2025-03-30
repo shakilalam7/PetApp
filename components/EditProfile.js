@@ -1,149 +1,262 @@
-import {View, Text, Image, StyleSheet,ScrollView, TouchableOpacity, SearchBar, useColorScheme, TextInput} from 'react-native'
-import React, {useState} from 'react';
-import { useNavigation} from '@react-navigation/native';
-import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import {Ionicons} from '@expo/vector-icons';
-import { useTheme } from './ThemeContent';
-import * as ImagePicker from 'expo-image-picker'
-import { Button } from 'react-native-web';
+"use client"
 
+import { useState, useEffect } from "react"
+import { View, Text, StyleSheet, TextInput, TouchableOpacity, Image, Alert } from "react-native"
+import { useNavigation } from "@react-navigation/native"
+import { Ionicons } from "@expo/vector-icons"
+import { auth, database } from "../firebase/config"
+import { ref, get, update } from "firebase/database"
+import { useTheme } from "./ThemeContent"
+import { useAuth } from "./AuthContext" // Updated path
 
-// const UserProfile = ({navigation}) => {
-//  const navigate = (route) => navigation.navigate(route)
+export default function EditProfile() {
+  const navigation = useNavigation()
+  const { isDarkmode } = useTheme()
+  const { currentUser } = useAuth()
+  const [firstName, setFirstName] = useState("")
+  const [lastName, setLastName] = useState("")
+  const [phoneNumber, setPhoneNumber] = useState("")
+  const [address, setAddress] = useState("")
+  const [bio, setBio] = useState("")
+  const [loading, setLoading] = useState(false)
 
-export default function EditProfile(){
-  const navigate = useNavigation();
-  const {isDarkmode} = useTheme();
-  const [passwordVisible, setPasswordVisible] = useState(false); // set visibility for the eye icon
-  
-  const [profileImage, setProfileImage] = useState (require('../assets/image/cute_cartoon.jpg'));
-  const [firstName, setFirstName] = useState('');
-  const [lastName, setLastName] = useState('');
-  const [email, setEmail] = useState('');
-  const [phoneNumber, setPhoneNumber] = useState('');
-  const [address, setAddress] = useState('');
-  const [postcode, setPostcode] = useState('');
+  // Check authentication
+  useEffect(() => {
+    if (!currentUser) {
+      Alert.alert("Authentication Required", "You need to be logged in to edit your profile.", [
+        { text: "OK", onPress: () => navigation.replace("Login") },
+      ])
+    }
+  }, [currentUser, navigation])
 
+  useEffect(() => {
+    // Fetch user data when component mounts
+    const fetchUserData = async () => {
+      try {
+        const user = auth.currentUser
+        if (user) {
+          const userSnapshot = await get(ref(database, `users/${user.uid}`))
+          if (userSnapshot.exists()) {
+            const userData = userSnapshot.val()
+            setFirstName(userData.firstName || "")
+            setLastName(userData.lastName || "")
+            setPhoneNumber(userData.phoneNumber || "")
+            setAddress(userData.address || "")
+            setBio(userData.bio || "")
+          } else {
+            // Use default values if no data exists
+            setFirstName("John")
+            setLastName("Doe")
+            setPhoneNumber("123-456-7890")
+            setAddress("123 Main St")
+            setBio("Pet lover and outdoor enthusiast")
+          }
+        }
+      } catch (error) {
+        console.error("Error fetching user data:", error)
+        Alert.alert("Error", "Failed to load profile data")
+      }
+    }
 
-  //function to get the change an image
-  const pickImage = async() => {
-  let result = await ImagePicker.launchImageLibraryAsync({
+    fetchUserData()
+  }, [])
 
-    mediaTypes: ImagePicker.MediaType.Images,
-    allowsEditing: true,
-    aspect: [4,3],
-    quality: 1,
-  });
+  const handleSaveProfile = async () => {
+    setLoading(true)
+    try {
+      const user = auth.currentUser
+      if (!user) {
+        Alert.alert("Error", "You must be logged in to update your profile")
+        return
+      }
 
-  if (!result.canceled) {
-    setProfileImage({uri: result.assets[0].uri});
+      // Update user profile in Realtime Database
+      await update(ref(database, `users/${user.uid}`), {
+        firstName,
+        lastName,
+        phoneNumber,
+        address,
+        bio,
+        updatedAt: new Date().toISOString(),
+      })
+
+      Alert.alert("Success", "Profile updated successfully")
+      navigation.goBack()
+    } catch (error) {
+      Alert.alert("Error", error.message)
+    } finally {
+      setLoading(false)
+    }
   }
-};
 
-//function to handle profile updates
-const handleUpdateProfile = () => {
-  const updateFields = {
-    firstName,
-    lastName,
-    email,
-    phoneNumber,
-    address,
-    postcode
-  };
-navigate.navigate(EditProfile)
-    if (firstName) updateFields.firstName = firstName;
-    if (lastName) updateFields.lastName = lastName;
-    if (email) updateFields.email = email;
-    if (phoneNumber) updateFields.phoneNumber = phoneNumber;
-    if (address) updateFields.address = address;
-    if (postcode) updateFields.postcode = postcode; 
+  return (
+    <View style={[styles.container, isDarkmode && styles.darkContainer]}>
+      <View style={styles.header}>
+        <TouchableOpacity onPress={() => navigation.goBack()}>
+          <Ionicons name="arrow-back" size={24} color={isDarkmode ? "white" : "black"} />
+        </TouchableOpacity>
+        <Text style={[styles.headerTitle, isDarkmode && styles.darkText]}>Edit Profile</Text>
+        <View style={{ width: 24 }} />
+      </View>
 
-    console.log ("Updated:", updateFields);
-    alert("Updates successsfully"); //show the confirmation message
-    navigate.goBack(); //Go back to previous screen
-};
+      <View style={styles.profileImageContainer}>
+        <Image source={require("../assets/image/cute_cartoon.jpg")} style={styles.profileImage} />
+        <TouchableOpacity style={styles.changePhotoButton}>
+          <Text style={styles.changePhotoText}>Change Photo</Text>
+        </TouchableOpacity>
+      </View>
 
+      <View style={styles.formContainer}>
+        <View style={styles.inputGroup}>
+          <Text style={[styles.label, isDarkmode && styles.darkText]}>First Name</Text>
+          <TextInput
+            style={[styles.input, isDarkmode && styles.darkInput]}
+            value={firstName}
+            onChangeText={setFirstName}
+            placeholder="First Name"
+            placeholderTextColor={isDarkmode ? "#aaa" : "#999"}
+          />
+        </View>
 
-     return (
-          <View style = {[styles.profileContainer, isDarkmode && styles.darkmodeContainer]}>
+        <View style={styles.inputGroup}>
+          <Text style={[styles.label, isDarkmode && styles.darkText]}>Last Name</Text>
+          <TextInput
+            style={[styles.input, isDarkmode && styles.darkInput]}
+            value={lastName}
+            onChangeText={setLastName}
+            placeholder="Last Name"
+            placeholderTextColor={isDarkmode ? "#aaa" : "#999"}
+          />
+        </View>
 
-          <TouchableOpacity onPress = {() => navigate.navigate('OwnerProfile')} style={styles.arrowContainer}>
-              <View style = {styles.f_arrow}><Ionicons name = "arrow-back" size= {18} color = "black"/></View>
-            </TouchableOpacity>
+        <View style={styles.inputGroup}>
+          <Text style={[styles.label, isDarkmode && styles.darkText]}>Phone Number</Text>
+          <TextInput
+            style={[styles.input, isDarkmode && styles.darkInput]}
+            value={phoneNumber}
+            onChangeText={setPhoneNumber}
+            placeholder="Phone Number"
+            placeholderTextColor={isDarkmode ? "#aaa" : "#999"}
+            keyboardType="phone-pad"
+          />
+        </View>
 
-              {/* change a profile image */}
-              <TouchableOpacity onPress={pickImage}>
-              <Image source={profileImage} style = {styles.profileChange}/>
-              <Ionicons name = "camera-outline" size = {24} color = "black" style = {styles.camIcon}/>
-              {/* <Text style = {[styles.changeicon, isDarkmode && styles.darkText]}>Change Picture</Text> */}
-              </TouchableOpacity>
-            
-              <TextInput style = {styles.userinput} placeholder='First Name' placeholderTextColor={'gray'}></TextInput>
-              <TextInput style = {styles.userinput} placeholder='Last Name' placeholderTextColor={'gray'}></TextInput>
-              <TextInput style = {styles.userinput} placeholder='email' placeholderTextColor={'gray'}></TextInput>
-              <TextInput style = {styles.userinput} placeholder='Phone Number' placeholderTextColor={'gray'} keyboardType='phone-pad'></TextInput>
-              <TextInput style = {styles.userinput} placeholder='Address' placeholderTextColor={'gray'} multiline = {true} numberOfLines={3}></TextInput>
-              <TextInput style = {styles.userinput} placeholder='Enter Postcode' placeholderTextColor={'gray'} keyboardType='default'></TextInput>
-              <TextInput style = {styles.userinput} placeholder='Change Password' placeholderTextColor={'gray'} secureTextEntry = {passwordVisible}></TextInput>
+        <View style={styles.inputGroup}>
+          <Text style={[styles.label, isDarkmode && styles.darkText]}>Address</Text>
+          <TextInput
+            style={[styles.input, isDarkmode && styles.darkInput]}
+            value={address}
+            onChangeText={setAddress}
+            placeholder="Address"
+            placeholderTextColor={isDarkmode ? "#aaa" : "#999"}
+          />
+        </View>
 
+        <View style={styles.inputGroup}>
+          <Text style={[styles.label, isDarkmode && styles.darkText]}>Bio</Text>
+          <TextInput
+            style={[styles.bioInput, isDarkmode && styles.darkInput]}
+            value={bio}
+            onChangeText={setBio}
+            placeholder="Tell us about yourself..."
+            placeholderTextColor={isDarkmode ? "#aaa" : "#999"}
+            multiline
+            numberOfLines={4}
+          />
+        </View>
 
-
-              <TouchableOpacity onPress={handleUpdateProfile} style= {styles.updateButton}>
-                <Text style = {styles.updateText}>Update</Text>
-              </TouchableOpacity>
+        <TouchableOpacity style={styles.saveButton} onPress={handleSaveProfile} disabled={loading}>
+          <Text style={styles.saveButtonText}>{loading ? "Saving..." : "Save Changes"}</Text>
+        </TouchableOpacity>
+      </View>
     </View>
-  );
-};
+  )
+}
 
 const styles = StyleSheet.create({
-    profileContainer: {  // css styling for userprofile 
-        flex: 1,
-        alignItems: 'center',
-        padding: 20,
-        backgroundColor: '#f8f9fa',
-    },
-    profileChange:{
-      width: 170,
-      height: 170,
-      borderRadius: 100,
-      marginTop: 50,
-      borderWidth: 4,
-      borderColor: "#A855F7"
-    },
-    
-    //styling for the inputs
-    userinput:{
-      width: 100,
-      borderRadius: 8,
-      backgroundColor: 'white',
-      padding: 20,
-      width: '70%',
-      paddingHorizontal: 10,
-      color: '#000000',
-      marginBottom: 20,
-      marginLeft: 5,
-    },
-    camIcon:{
-      left: 120,
-      bottom: 15,
-    },
-    
-    updateButton:{
-      backgroundColor: "#A855F7",
-      borderRadius: 50,
-      padding: 20,
-      width: 200,
-      alignItems: 'center',
-    },
-    updateText:{
-      color: 'white',
-      fontSize: 16,
-      fontWeight: 'bold'
-    },
-    f_arrow:{
-      bottom: -40,
-      right: 160
-    }
-    
+  container: {
+    flex: 1,
+    backgroundColor: "#f8f9fa",
+  },
+  darkContainer: {
+    backgroundColor: "#121212",
+  },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 20,
+    paddingTop: 50,
+    paddingBottom: 20,
+  },
+  headerTitle: {
+    fontSize: 20,
+    fontWeight: "bold",
+  },
+  darkText: {
+    color: "white",
+  },
+  profileImageContainer: {
+    alignItems: "center",
+    marginVertical: 20,
+  },
+  profileImage: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    borderWidth: 3,
+    borderColor: "#A855F7",
+  },
+  changePhotoButton: {
+    marginTop: 10,
+  },
+  changePhotoText: {
+    color: "#A855F7",
+    fontWeight: "bold",
+  },
+  formContainer: {
+    paddingHorizontal: 20,
+  },
+  inputGroup: {
+    marginBottom: 20,
+  },
+  label: {
+    fontSize: 16,
+    marginBottom: 8,
+    fontWeight: "500",
+  },
+  input: {
+    backgroundColor: "white",
+    borderRadius: 8,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: "#ddd",
+  },
+  darkInput: {
+    backgroundColor: "#333",
+    borderColor: "#555",
+    color: "white",
+  },
+  bioInput: {
+    backgroundColor: "white",
+    borderRadius: 8,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: "#ddd",
+    height: 100,
+    textAlignVertical: "top",
+  },
+  saveButton: {
+    backgroundColor: "#A855F7",
+    borderRadius: 8,
+    padding: 15,
+    alignItems: "center",
+    marginTop: 20,
+  },
+  saveButtonText: {
+    color: "white",
+    fontWeight: "bold",
+    fontSize: 16,
+  },
 })
-  
+
