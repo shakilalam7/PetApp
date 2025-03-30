@@ -60,7 +60,7 @@ function HomeScreen(){
                 </View>
                 </TouchableOpacity>
     
-                <TouchableOpacity onPress={() => navigation.navigate('PetDetails', {petName: 'Marco', petImage: require('../assets/image/cute_dog.png')})} 
+                <TouchableOpacity onPress={() => navigation.navigate('AddPet', {petName: 'Marco', petImage: require('../assets/image/cute_dog.png')})} 
                 style = {styles.viewPetProfile}>
                 <View style={styles.petItem}>
                     <Image style = {styles.cardsImage}
