@@ -101,6 +101,14 @@ function HomeScreen() {
             <Text style={styles.bookingDate}>Date </Text>
             <Text style={styles.bookingDetail}>Bolt: Time </Text>
           </View>
+
+          <TouchableOpacity onPress= {() => navigation.navigate('BookingScreen')}>
+          <View style={styles.bookingCard}>
+            <Text style={styles.bookingDate}>Add Bookings </Text>
+          </View>
+          </TouchableOpacity>
+
+
         </View>
         <View></View>
       </View>
@@ -139,7 +147,7 @@ function Search() {
 
         {/* search cards*/}
         <ScrollView contentContainerStyle={styles.cardsContainer}>
-          <TouchableOpacity style={styles.searchCard}>
+          <TouchableOpacity style={styles.searchCard} onPress={() => navigation.navigate("AvailableMinders")}>
             <Image style={styles.cardImage} source={require("../assets/image/cute_dog.png")} />
             <Text style={styles.cardTitle}> Available Minders</Text>
           </TouchableOpacity>

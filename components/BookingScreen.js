@@ -37,6 +37,7 @@ export default function BookingScreen() {
 
       <Text style = {styles.label}>Select Service</Text>
 
+    <View style = {styles.flatListContainer}>
     <FlatList data={services} horizontal 
     keyExtractor ={item => item} 
       renderItem={({item}) => (
@@ -45,8 +46,9 @@ export default function BookingScreen() {
       </TouchableOpacity>
     )}
  />
+ </View>
   
-
+    {/* select date for the booking */}
     <Text style = {styles.label}>Select Date & Time</Text>
     <TouchableOpacity onPress={() => setShowDatePicker(true)} style = {styles.dateButton}>
       <Ionicons name = "calendar-outline" size={20}/>
@@ -65,8 +67,13 @@ export default function BookingScreen() {
         )}
 
 
-    <Text style = {styles.label}>Choose a Minder</Text>
+    {/* <Text style = {styles.label}>Choose a Minder</Text>
         <TouchableOpacity onPress={() => setShowMinderModal(true)} style = {styles.minderButton}>
+          <Text>{minder || 'Select a minder'}</Text>
+        </TouchableOpacity> */}
+
+        <Text style = {styles.label}>Choose a Minder</Text>
+        <TouchableOpacity onPress={() => navigate.navigate('AvailableMinders', {onselectMinder: setminder})} style = {styles.minderButton}>
           <Text>{minder || 'Select a minder'}</Text>
         </TouchableOpacity>
 
@@ -91,13 +98,18 @@ export default function BookingScreen() {
 
     <Text style = {styles.label}>Payment Method</Text>
 
+    <View style = {styles.flatListContainer}>
+
     <FlatList data={paymentMethods} 
-    horizontal keyExtractor={item => item} renderItem={({item}) => (
+    horizontal keyExtractor={item => item} 
+    contentContainerStyle = {{paddingHorizontal: 5}}
+    renderItem={({item}) => (
       <TouchableOpacity style={[styles.serviceButton, paymentMethod === item && styles.selectedButton]} onPress={() => setPaymentMethod(item)}>
         <Text>{item}</Text>
       </TouchableOpacity>
     )}
     />
+    </View>
      
 
   <TouchableOpacity style={styles.confirmButton} onPress={onConfirmBooking}>
@@ -111,13 +123,15 @@ export default function BookingScreen() {
 
 const styles = StyleSheet.create({
   container: {
+    flex: 1,
     padding:20,
   },
   title: {
     fontSize: 24,
     fontWeight:'bold',
     textAlign: 'center',
-    marginBottom: 20
+    marginBottom: 80,
+    top: 60
   },
   label: {
     fontSize:16,
@@ -128,13 +142,14 @@ const styles = StyleSheet.create({
   serviceButton: {
     padding:10,
     margin: 5,
-    backgroundColor: 'red',
+    backgroundColor: '#EC9706',
     borderRadius: 5
   },
 
   selectedButton: {
     backgroundColor: 'blue'
   },
+  
   dateButton: {
     flexDirection:'row',
     alignItems: 'center',
@@ -179,5 +194,12 @@ const styles = StyleSheet.create({
     padding: 10,
     marginVertical: 5,
     borderRadius: 5
+  },
+
+  flatListContainer: {
+    height: 50,
+    justifyContent: 'center',
+    alignItems: 'center',
+    overflow: 'hidden'
   }
 })
