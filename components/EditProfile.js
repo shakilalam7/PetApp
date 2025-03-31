@@ -21,6 +21,23 @@ export default function EditProfile() {
   const [bio, setBio] = useState("")
   const [loading, setLoading] = useState(false)
 
+
+  //function to get the change an image
+  const pickImage = async() => {
+    let result = await ImagePicker.launchImageLibraryAsync({
+  
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsEditing: true,
+      aspect: [4,3],
+      quality: 1,
+    });
+  
+    if (!result.canceled) {
+      setProfileImage({uri: result.assets[0].uri});
+    }
+  };
+  
+
   // Check authentication
   useEffect(() => {
     if (!currentUser) {
@@ -100,9 +117,10 @@ export default function EditProfile() {
         <View style={{ width: 24 }} />
       </View>
 
+    
       <View style={styles.profileImageContainer}>
         <Image source={require("../assets/image/cute_cartoon.jpg")} style={styles.profileImage} />
-        <TouchableOpacity style={styles.changePhotoButton}>
+        <TouchableOpacity onPress = {pickImage}style={styles.changePhotoButton}>
           <Text style={styles.changePhotoText}>Change Photo</Text>
         </TouchableOpacity>
       </View>

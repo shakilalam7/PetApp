@@ -15,7 +15,7 @@ import { useState } from "react"
 import { useNavigation } from "@react-navigation/native"
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs"
 import { Ionicons } from "@expo/vector-icons"
-import { GestureHandlerRootView, TextInput } from "react-native-gesture-handler"
+import { GestureHandlerRootView,Switch, TextInput } from "react-native-gesture-handler"
 import { useTheme } from "./ThemeContent"
 import { Appearance } from "react-native" // Import Appearance instead
 import { useAuth } from "./AuthContext"
@@ -201,19 +201,90 @@ function Search() {
 
 // section for messageChats
 function Message() {
-  const [messages, setMessages] = useState([""])
+  // const [messages, setMessages] = useState([""])
+  // const [inputText, setInputTect] = useState("");
+  // const [recipient, setRecipient,] = useState([]);
+  // const [modalVisible, setModalVisible] = useState(false)
+  const navigation = useNavigation();
+  const [searchText, setSearchText] = useState("");
+
+  const messageData = [
+    {
+      id: "1",
+      name: "Nissa",
+      message: "Hey! How are you?",
+      time: "1:20PM",
+      avatar: require ("../assets/image/dog.jpg"),
+    },
+
+    {
+      id: "2",
+      name: "Laptop",
+      message: "Hey! Can i cancel my the Appointment",
+      time: "2:30PM",
+      avatar: require ("../assets/image/minder.png"),
+    },
+
+    {
+      id: "3",
+      name: "Lina",
+      message: "Hey! Are you still coming to pick up the Dog",
+      time: "12:00PM",
+      avatar: require ("../assets/image/images.jpeg"),
+    },
+    {
+      id: "4",
+      name: "Ellen",
+      message: "Hey! Thank you",
+      time: "11:00AM",
+      avatar: require ("../assets/image/cute_dog.png"),
+    },
+  ]
+
+
+
+  //filter the message based on the text
+  const filteredMessage = messageData.filter((item) =>
+    item.name.toLowerCase().includes(searchText.toLowerCase()) ||
+    item.name.toLowerCase().includes(searchText.toLowerCase()) );
+
+  const renderMessageItem = ({item}) => (
+  <TouchableOpacity style={styles.messageItem} onPress={() => navigation.navigate("Chat", {name: item.name, avatar: item.avatar})}>
+
+<Image source={item.avatar} style = {styles.avatar} />
+<View style={styles.messageContent}>
+  <Text style={styles.name}>{item.name}</Text>
+  <Text style={styles.message}>{item.message}</Text>
+</View>
+  <Text style={styles.time}>{item.time}</Text>
+  </TouchableOpacity>
+  );
+
   return (
-    <View>
-      <Text>Message</Text>
+    <View style={styles.messageContainer}>
+      {/* search bar */}
+
+      <View style={styles.searchBarContainers}>
+        <Ionicons name="search" size={20} color="gray" style= {styles.searchIcons}/>
+        <TextInput style={styles.searchBar} placeholder="Search message..." value = {searchText} onChangeText={(texts) => setSearchText(texts)}/>
+      </View>
+
+      {/* Message List */}
+
+      <FlatList data = {filteredMessage} keyExtractor={(item) => item.id}
+      renderItem={renderMessageItem} contentContainerStyle={styles.messageList}
+      showsVerticalScrollIndicator = {false} />
     </View>
-  )
-}
+  );
+};
 
 function User({}) {
   // const {firstName, lastName, phoneNumber, address} = route.params || {};
   const navigation = useNavigation()
   const { isDarkmode, toggleTheme } = useTheme()
-  const [modalVisible, setModalVisible] = useState(false)
+  const [modalVisible, setModalVisible] = useState(false);
+  const [IsLiveGPSOn, setIsLiveGPSOn] = useState(false);
+  const toggleSwitch = () => setIsLiveGPSOn(previousState => !previousState);
   const [selectedCurrency, setSelectedCurrency] = useState({
     symbol: "💲",
     name: "Currency",
@@ -232,6 +303,8 @@ function User({}) {
   }
 
   return (
+    <ScrollView contentContainerStyle = {styles.cardsContainer}>
+    <GestureHandlerRootView>
     <View style={[styles.userContainer, isDarkmode && styles.darkmodeContainer]}>
       {/* add a profile image */}
       <Image source={require("../assets/image/cute_cartoon.jpg")} style={styles.profileImage} />
@@ -300,12 +373,18 @@ function User({}) {
       </View>
 
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Reminder Preferences</Text>
+        <Text style={styles.sectionTitle}>Preferences</Text>
         <TouchableOpacity style={styles.userOptions}>
           <Ionicons name="alarm-outline" size={24} color={isDarkmode}></Ionicons>
           <Text style={[styles.optionText, isDarkmode && styles.darkText]}>Reminder</Text>
         </TouchableOpacity>
-      </View>
+        
+        <TouchableOpacity style = {styles.userOptions}>
+            <Ionicons name = "location-outline" size= {24} color = {isDarkmode}></Ionicons>
+              <Text style = {[styles.optionText,isDarkmode && styles.darkText]}>Live GPS</Text>
+                <View style = {styles.toggleOption}><Switch value = {IsLiveGPSOn} onValueChange={toggleSwitch} trackColor={{false: "#ccc", true: "#A855F7"}} thumbColor={IsLiveGPSOn ? "#fff" : "#666"}/></View>
+            </TouchableOpacity>
+            </View>
 
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>More</Text>
@@ -320,6 +399,8 @@ function User({}) {
         </TouchableOpacity>
       </View>
     </View>
+    </GestureHandlerRootView>
+    </ScrollView>
   )
 }
 
@@ -610,6 +691,7 @@ const styles = StyleSheet.create({
   searchBar: {
     flex: 1,
     fontSize: 16,
+
   },
 
   searchBarContainer: {
@@ -626,9 +708,9 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
 
-  searchIcon: {
+  searchIcons: {
     marginRight: 10,
-    // color: 'white'
+    color: 'gray'
   },
 
   searchtabText: {
@@ -636,6 +718,7 @@ const styles = StyleSheet.create({
     color: "blue",
     marginTop: 10,
   },
+
   browseContainer: {
     flexDirection: "row",
     alignItems: "center",
@@ -844,6 +927,79 @@ const styles = StyleSheet.create({
     color: "white",
     fontWeight: "bold",
   },
+
+  toggleOption:{
+    left: 200
+  },
+
+  // message style
+  messageContainer: {
+    flex: 1,
+    backgroundColor: 'white',
+  },
+
+  searchBarContainers: {
+    flexDirection: "row",
+    alignItems:'center',
+    backgroundColor: "#e9ecef",
+    padding: 5,
+    borderRadius: 10,
+    margin: 10,
+  },
+
+  searchIcon: {
+    marginRight: 10
+  },
+
+  searchBar: {
+    flex:1,
+    height: 40,
+    fontSize: 16,
+  },
+
+  messageList:{
+    paddingHorizontal: 10
+  },
+
+  messageItem: {
+    flexDirection: "row",
+    alignItems: 'center',
+    backgroundColor: '#ffffff',
+    borderRadius:10,
+    paddingVertical: 15,
+    paddingHorizontal: 10,
+    marginBottom: 10,
+    shadowColor: '#000',
+    shadowOffset: {width: 0, height: 2},
+    shadowOpacity:0.1,
+    shadowRadius: 5,
+    elevation: 3
+  },
+
+  avatar: {
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    marginRight: 10
+  },
+
+  messageContent: {
+    flexGrow: 1,
+    flexShrink: 1
+  },
+
+  name: {
+    fontSize: 16,
+    fontWeight: "bold",
+    color: '#333'
+  },
+  message: {
+    color: 'gray'
+  },
+
+  time: {
+    fontStyle: 'italic'
+  }
 })
 
 
