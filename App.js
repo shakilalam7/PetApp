@@ -13,6 +13,9 @@ import First_Page from "./components/First_Page"
 import MessagePage from "./components/MessagePage"
 import { AuthProvider } from "./components/AuthContext"
 import { withProtectedRoute } from "./components/protected-route"
+import AddPet from './components/AddPet';
+import PetDetails from "./components/PetDetails"
+import BookingScreen from "./components/BookingScreen"
 
 // Ignore specific warnings
 LogBox.ignoreLogs([
@@ -24,7 +27,8 @@ const ProtectedOwnerProfile = withProtectedRoute(OwnerProfile, "Owner")
 const ProtectedMinderProfile = withProtectedRoute(MinderProfile, "Minder")
 const ProtectedEditProfile = withProtectedRoute(EditProfile)
 const ProtectedChooseAccount = withProtectedRoute(ChooseAccount)
-const ProtectedMessagePage = withProtectedRoute(MessagePage)import AddPet from './components/AddPet'
+const ProtectedMessagePage = withProtectedRoute(MessagePage)
+
 
 
 const Stack = createNativeStackNavigator()
@@ -50,6 +54,8 @@ function App() {
             <Stack.Screen name="EditProfile" component={ProtectedEditProfile} />
             <Stack.Screen name="Chat" component={ProtectedMessagePage} />
             <Stack.Screen name = "AddPet" component={AddPet}/>
+            <Stack.Screen name = "PetDetails" component={PetDetails}/>
+            <Stack.Screen name = "BookingScreen" component={BookingScreen}/>
       </Stack.Navigator>
         </NavigationContainer>
       </ThemeProvider>

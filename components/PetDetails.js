@@ -7,7 +7,7 @@ import { Animated } from 'react-native';
 
 export default function PetDetails({route}) {
     const navigation = useNavigation();
-    const { petName, petImage, petAge, petWeight, petSex, petAbout } = route.params || {};
+    const { petName = "Unknown", petImage, petAge, petWeight, petSex, petAbout } = route.params || {};
     
   return (
     <View style = {styles.container}>
@@ -15,7 +15,7 @@ export default function PetDetails({route}) {
               <View style = {styles.f_arrow}><Ionicons name = "arrow-back" size= {18} color = "black"/></View>
             </TouchableOpacity>
 
-        {petImage && <Image source={petImage} style = {styles.petImage}/>}
+        {petImage && <Image source={typeof petImage === 'string' ? {uri:petImage} : petImage} style = {styles.petImage}/>}
         <Text style = {styles.petName}>{petName || 'No Details Provided'}</Text>
 
 

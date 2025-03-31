@@ -8,6 +8,7 @@ import { auth, database } from "../firebase/config"
 import { ref, get, update } from "firebase/database"
 import { useTheme } from "./ThemeContent"
 import { useAuth } from "./AuthContext" // Updated path
+import * as ImagePicker from 'expo-image-picker';
 
 export default function EditProfile() {
   const navigation = useNavigation()
