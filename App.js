@@ -17,6 +17,7 @@ import { withProtectedRoute } from "./components/protected-route"
 import AddPet from './components/AddPet';
 import PetDetails from "./components/PetDetails"
 import BookingScreen from "./components/BookingScreen"
+import AvailableMinders from "./components/AvailableMinders"
 
 // Ignore specific warnings
 LogBox.ignoreLogs([
@@ -58,6 +59,7 @@ function App() {
             <Stack.Screen name = "AddPet" component={AddPet}/>
             <Stack.Screen name = "PetDetails" component={PetDetails}/>
             <Stack.Screen name = "BookingScreen" component={BookingScreen}/>
+            <Stack.Screen name = "AvailableMinders" component={AvailableMinders}/>
       </Stack.Navigator>
       </NavigationContainer>
       </ThemeProvider>
