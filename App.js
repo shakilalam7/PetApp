@@ -1,5 +1,6 @@
 import { ThemeProvider } from "./components/ThemeContent.js"
 import { LogBox } from "react-native"
+import { GestureHandlerRootView } from "react-native-gesture-handler"
 import { NavigationContainer } from "@react-navigation/native"
 import { createNativeStackNavigator } from "@react-navigation/native-stack"
 import LoginScreen from "./components/LoginScreen"
@@ -35,6 +36,7 @@ const Stack = createNativeStackNavigator()
 
 function App() {
   return (
+    <GestureHandlerRootView style = {{flex:1}}>
     <AuthProvider>
       <ThemeProvider>
         <NavigationContainer>
@@ -57,9 +59,10 @@ function App() {
             <Stack.Screen name = "PetDetails" component={PetDetails}/>
             <Stack.Screen name = "BookingScreen" component={BookingScreen}/>
       </Stack.Navigator>
-        </NavigationContainer>
+      </NavigationContainer>
       </ThemeProvider>
     </AuthProvider>
+    </GestureHandlerRootView>
   )
 }
 
