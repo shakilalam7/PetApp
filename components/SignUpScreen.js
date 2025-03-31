@@ -18,6 +18,8 @@ import Animated, { FadeInUp } from "react-native-reanimated"
 import { useNavigation } from "@react-navigation/native"
 import { registerUser } from "../firebase/auth"
 import { useAuth } from "./AuthContext"
+import { Menu, Button, Divider, Provider } from 'react-native-paper';
+
 
 export default function SignUpScreen() {
   const navigation = useNavigation()
@@ -27,6 +29,11 @@ export default function SignUpScreen() {
   const [password, setPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
   const [loading, setLoading] = useState(false)
+
+  const [visible, setVisible] = useState(false);
+  const [role, setRole] = useState('Register as');
+  const openMenu = () => setVisible(true);
+  const closeMenu = () => setVisible(false);
 
   // Check if user is already logged in
   useEffect(() => {
@@ -81,9 +88,11 @@ export default function SignUpScreen() {
   }
 
   return (
+
+    <Provider>
     <SafeAreaView style={styles.safeArea}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.container}>
-        <ScrollView contentContainerStyle={styles.scrollContent}>
+        <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps = 'handled'>
           <StatusBar style="light" />
 
           {/* Images at the top */}
@@ -105,7 +114,8 @@ export default function SignUpScreen() {
 
           {/* Form */}
           <View style={styles.formContainer}>
-            <TextInput
+
+             <TextInput
               style={styles.input}
               placeholder="Username"
               placeholderTextColor="white"
@@ -122,6 +132,7 @@ export default function SignUpScreen() {
               keyboardType="email-address"
               autoCapitalize="none"
             />
+
 
             <TextInput
               style={styles.input}
@@ -141,6 +152,22 @@ export default function SignUpScreen() {
               onChangeText={setConfirmPassword}
             />
 
+        <View style = {styles.dropdownContainer}>
+                <Menu visible = {visible} onDismiss = {closeMenu}
+                anchor = {
+                    <Button mode='contained' onPress = {openMenu} style = {styles.dropdownButton}>
+                        <Text style = {{fontWeight: 'bold', fontSize: 16}}>{role}</Text>
+                    </Button>
+                }>
+                    <Menu.Item onPress={() => { setRole('Register as Minder'); closeMenu(); }} title = "Register as Minder" style = {styles.signupText}/>
+                        <Divider/>
+                        <Menu.Item onPress={() => { setRole('Register as Owner'); closeMenu(); }} title = "Register as Owner" style = {styles.signupText}/>
+                        </Menu>
+                    </View>
+
+            <Text style = {styles.orText}>OR</Text>
+
+            <View style = {styles.buttonContainer}>
             <TouchableOpacity style={styles.signupButton} onPress={handleSignUp} disabled={loading}>
               <Text style={styles.buttonText}>{loading ? "Signing Up..." : "SignUp"}</Text>
             </TouchableOpacity>
@@ -153,9 +180,11 @@ export default function SignUpScreen() {
               <Text style={styles.loginButtonText}>Login Here</Text>
             </TouchableOpacity>
           </View>
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
+    </Provider>
   )
 }
 
@@ -165,79 +194,140 @@ const styles = StyleSheet.create({
     backgroundColor: "#EC9706",
   },
   container: {
-    flex: 1,
-  },
+    flex:1,
+    justifyContent: 'center',
+    alignContent: 'center',
+    backgroundColor: '#EC9706'
+},
   scrollContent: {
     flexGrow: 1,
     paddingBottom: 30,
   },
+
   imageContainer: {
-    flexDirection: "row",
-    justifyContent: "space-around",
-    alignItems: "center",
-    marginTop: 50,
-    marginBottom: 20,
+    flexDirection: 'row',
+      justifyContent: 'space-around',
+      width: '100%',
+      position: 'absolute',
+      top: 100,
+      zIndex:1,
+      elevation: 1,
   },
-  image1: {
-    height: 225,
-    width: 90,
-  },
+
   image2: {
-    height: 160,
-    width: 65,
-  },
-  title: {
-    fontSize: 24,
+    height:100,
+    width:65,
+    zIndex: 20,
+    elevation: 20
+},
+
+image1: {
+    height: 200,
+    width:90,
+    zIndex: 20,
+    elevation: 20
+},
+
+title: {
+    fontSize: 26,
     fontWeight: "bold",
     color: "white",
     textAlign: "center",
-    marginBottom: 30,
+    marginBottom: 10,
+    top: 50
   },
+
   formContainer: {
-    paddingHorizontal: 30,
-    marginBottom: 20,
+    padding: 10,
+    cursor: 'pointer',
+    marginTop: 15,
   },
   input: {
     height: 50,
+    width: '90%',
     borderWidth: 1,
     borderRadius: 10,
-    paddingHorizontal: 15,
-    marginBottom: 20,
-    color: "white",
+    bottom: -215,
+    paddingHorizontal: 10,
+    marginBottom: 15,
+    left: 20,
     backgroundColor: "rgba(255, 255, 255, 0.1)",
   },
+
   signupButton: {
-    backgroundColor: "blue",
-    height: 50,
+    backgroundColor: 'blue',
+    fontSize:20,
+    padding: 15,
+    width: '31%',
     borderRadius: 30,
-    justifyContent: "center",
-    alignItems: "center",
-    marginTop: 10,
-  },
+    alignItems: 'center',
+    marginBottom: 20,
+    top: 145,
+    left: 140,
+    },
+
   buttonText: {
     color: "white",
     fontSize: 16,
     fontWeight: "bold",
   },
+
   loginContainer: {
     flexDirection: "column",
     alignItems: "center",
-    marginTop: 20,
+    marginTop: 30,
   },
+
   loginText: {
-    color: "white",
     fontSize: 16,
-    fontStyle: "italic",
-    marginBottom: 10,
-  },
+    fontStyle:'italic',
+    top: 60,
+    right: 80,
+    margin: 90,
+    },
+
   loginButton: {
-    padding: 10,
+    color: 'blue',
+    fontWeight: 'bold',
+    fontSize: 17,
+    bottom: -45,
+    left: 90
   },
+
   loginButtonText: {
     color: "blue",
-    fontWeight: "bold",
-    fontSize: 17,
+    textDecorationLine: 'underline',
+    fontSize: 16,
+    fontStyle: 'italic',
+    fontWeight: 'bold',
+    marginTop: -95,
+    right: 25
   },
+
+  //or Text in between the Register ans Signup text
+  orText:{
+    left: 190,
+    top: 135,
+    fontWeight: 'bold',
+    fontSize: '20'
+},
+
+// dropdown styling
+  dropdownContainer:{
+    alignItems: 'center',
+    marginBottom: 20,
+    paddingTop: 110,
+    top: 140,
+    position: 'relative'
+    },
+
+    dropdownButton:{
+      backgroundColor: 'blue',
+      width: '80%',
+      padding: 5,
+      borderRadius: 30
+    },
+
 })
 
 

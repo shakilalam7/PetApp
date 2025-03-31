@@ -37,15 +37,23 @@ function HomeScreen() {
           {/* Pet Card */}
           <View style={styles.images}>
             <View style={styles.petRow}>
-              <View style={styles.petItem}>
-                <Image style={styles.cardsImage} source={require("../assets/image/cute_dog.png")} />
-                <Text style={styles.cardText}> Marco</Text>
-              </View>
+              <TouchableOpacity onPress={() => navigation.navigate('PetDetails', {petName: 'Simba', petImage: require('../assets/image/cute_dog.png')})} 
+                style = {styles.viewPetProfile}>
+                <View style={styles.petItem}>
+                    <Image style = {styles.cardsImage}
+                    source = {require('../assets/image/cute_dog.png')}/>
+                    <Text style = {styles.cardText}> Simba</Text>
+                </View>
+                </TouchableOpacity>
 
-              <View style={styles.petItem}>
-                <Image style={styles.cardsImage} source={require("../assets/image/cute_dog.png")} />
-                <Text style={styles.cardText}> Simba</Text>
-              </View>
+              <TouchableOpacity onPress={() => navigation.navigate('PetDetails', {petName: 'Marco', petImage: require('../assets/image/cute_dog.png')})} 
+                style = {styles.viewPetProfile}>
+                <View style={styles.petItem}>
+                    <Image style = {styles.cardsImage}
+                    source = {require('../assets/image/cute_dog.png')}/>
+                    <Text style = {styles.cardText}> Marco</Text>
+                </View>
+                </TouchableOpacity>
             </View>
 
                 <View style={styles.petRow}>
