@@ -18,6 +18,9 @@ import AddPet from './components/AddPet';
 import PetDetails from "./components/PetDetails"
 import BookingScreen from "./components/BookingScreen"
 import AvailableMinders from "./components/AvailableMinders"
+import BookingApprovalScreen from "./components/BookingApprovalScreen.js"
+import MindersEditPage from "./components/MindersEditPage.js"
+
 
 // Ignore specific warnings
 LogBox.ignoreLogs([
@@ -60,6 +63,8 @@ function App() {
             <Stack.Screen name = "PetDetails" component={PetDetails}/>
             <Stack.Screen name = "BookingScreen" component={BookingScreen}/>
             <Stack.Screen name = "AvailableMinders" component={AvailableMinders}/>
+            <Stack.Screen name = "BookingApprovalScreen" component={BookingApprovalScreen}/>
+            <Stack.Screen name = "MindersEditPage" component={MindersEditPage}/>
       </Stack.Navigator>
       </NavigationContainer>
       </ThemeProvider>
