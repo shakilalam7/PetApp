@@ -74,7 +74,7 @@ export default function BookingScreen() {
 
         <Text style = {styles.label}>Choose a Minder</Text>
         <TouchableOpacity onPress={() => navigate.navigate('AvailableMinders', {onselectMinder: setminder})} style = {styles.minderButton}>
-          <Text>{minder || 'Select a minder'}</Text>
+          <Text style={styles.minderTitle}>{minder || 'Select a minder'}</Text>
         </TouchableOpacity>
 
     <Modal visible = {showMinderModal} animationType= "slide">
@@ -158,11 +158,18 @@ const styles = StyleSheet.create({
     borderRadius: 5
   },
 
+  minderTitle: {
+    fontSize: 15,
+    fontWeight: 'bold'
+  },
+
   minderButton: {
     padding: 10,
-    backgroundColor: 'yellow',
+    backgroundColor: 'white',
     marginVertical: 5,
-    borderRadius: 5
+    borderRadius: 5,
+    borderWidth: 3,
+    borderColor: '#A855F7'
   },
 
   modalContent: {

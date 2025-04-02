@@ -1,82 +1,124 @@
 "use client"
 
-import { View, Text, Image, StyleSheet, ScrollView, TouchableOpacity, useColorScheme } from "react-native"
+import { View, Text, Image, StyleSheet, ScrollView, TouchableOpacity, useColorScheme, Modal,FlatList,S } from "react-native"
 import { useState, useEffect } from "react"
 import { useNavigation } from "@react-navigation/native"
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs"
 import { Ionicons } from "@expo/vector-icons"
-import { GestureHandlerRootView, TextInput } from "react-native-gesture-handler"
+import { GestureHandlerRootView,Switch, TextInput } from "react-native-gesture-handler"
 import { useTheme } from "./ThemeContent"
 import { useAuth } from "./AuthContext"
+import { Calendar } from "react-native-calendars"
+import BookingApprovalScreen from "./BookingApprovalScreen"
+
+
 
 const Tab = createBottomTabNavigator()
 
 function HomeScreen() {
-  const { isDarkmode, toggleTheme } = useTheme()
+  const { isDarkmode} = useTheme()
   const navigation = useNavigation()
+  const [selectedDate, setSelectedDate] = useState(null);
+  const [modalVisible, setModalVisible] = useState(false);
+  const [selectedActivity,setSelectedActivity] = useState('');
+
+  const activities = {
+    '2025-04-15': 'PetWalk with John',
+    '2025-04-10': 'Pet grooming appointment',
+    '2025-04-16': 'Pet sitting session',
+  };
+
+  const onDayPress = (day) => {
+    setSelectedDate(day.dateString);
+    if(activities[day.dateString]){
+      setSelectedActivity(activities[day.dateString]);
+      setModalVisible(true);
+    }
+    else{
+      setSelectedActivity('No activity scheduled');
+      setModalVisible(true);
+    }
+  };
+
+  const markedDates = Object.keys(activities).reduce((acc, date) => {
+    acc[date] = {
+      marked: true,
+      dotColor: 'red',
+      activeOpacity:0,
+    };
+    return acc;
+  }, {})
+
+  const navigateToApprovalScreen = () => {
+    navigation.navigate('BookingApprovalScreen', {
+      selectedDate, selectedActivity
+    });
+  };
 
   return (
     <ScrollView style={[styles.scrollContainer, isDarkmode && styles.darkmodeContainer]}>
-      {/* pet section */}
-      <View style={[styles.container, isDarkmode && styles.darkmodeContainer]}>
-        <View style={styles.cardContainer}>
-          <Text style={[styles.petzoneText, isDarkmode && styles.darkText]}>My Pets</Text>
+      
+      {/* calender section */}
+      <View style={styles.section}>
+        <Text style = {styles.heading}>Availability Calendar</Text>
+        <View style={styles.card}>
+          <Calendar 
+          onDayPress={onDayPress} 
+          markedDates={{
+          ...markedDates, [selectedDate]: {
+            selected: true,
+            selectedColor: '#A855F7',
+            selectedTextColor: '#fff',
+          },
+        }}
+        style={styles.calender} 
+       />
 
-          {/* Pet Card */}
-          <View style={styles.images}>
-            <View style={styles.petRow}>
-              <View style={styles.petItem}>
-                <Image style={styles.cardsImage} source={require("../assets/image/cute_dog.png")} />
-                <Text style={styles.cardText}> Marco</Text>
-              </View>
+        <Text style={styles.selectedDateText}>
+          {selectedDate ? `Selected Date: ${selectedDate}`: 'Select a date'}</Text>
 
-              <View style={styles.petItem}>
-                <Image style={styles.cardsImage} source={require("../assets/image/cute_dog.png")} />
-                <Text style={styles.cardText}> Simba</Text>
-              </View>
-            </View>
-
-            <View style={styles.petRow}>
-              <View style={styles.petItem}>
-                <Image style={styles.cardsImage} source={require("../assets/image/cute_dog.png")} />
-                <Text style={styles.cardText}> Bolt</Text>
-              </View>
-
-              <View style={styles.petItem}>
-                <Image
-                  style={styles.addPetImage}
-                  source={require("../assets/image/plus-sign-vector-icon-removebg-preview.png")}
-                />
-                <Text style={styles.cardText}> Add more</Text>
-              </View>
-            </View>
+          {/* section for bookings history */}
+        <View style={styles.section}>
+          <Text style = {styles.heading}>Manage a Booking</Text>
+          <View style={styles.card}>
+          <Text style = {styles.cardText}>View booking details here</Text>
+          <TouchableOpacity style={styles.button} onPress={navigateToApprovalScreen}>
+            <Text style={styles.buttonText}>View Bookings</Text>
+          </TouchableOpacity>
           </View>
         </View>
 
-        <View style={styles.bookingContainer}>
-          <Text style={styles.mybookingText}>My Bookings</Text>
-
-          <View style={styles.bookingCard}>
-            <Text style={styles.bookingDate}>Date </Text>
-            <Text style={styles.bookingDetail}>Simba: Time </Text>
-          </View>
-
-          <View style={styles.bookingCard}>
-            <Text style={styles.bookingDate}>Date </Text>
-            <Text style={styles.bookingDetail}>Marco: Time </Text>
-          </View>
-
-          <View style={styles.bookingCard}>
-            <Text style={styles.bookingDate}>Date </Text>
-            <Text style={styles.bookingDetail}>Marco: Time </Text>
-          </View>
-
-          <View style={styles.bookingCard}>
-            <Text style={styles.bookingDate}>Date </Text>
-            <Text style={styles.bookingDetail}>Bolt: Time </Text>
+          {/* section for payment history */}
+          <View style={styles.section}>
+            <Text style = {styles.heading}>Payment History</Text>
+            <View style={styles.card}>
+            <Text style = {styles.cardText}>View payment history here</Text>
+            <TouchableOpacity style={styles.button}>
+              <Text style={styles.buttonText}>View Payments</Text>
+            </TouchableOpacity>
           </View>
         </View>
-        <View></View>
+
+          {/* modal for activity details*/}
+        <Modal visible = {modalVisible} animationType="slide" transparent={true} 
+          onRequestClose={() => setModalVisible(false)}>
+
+           <View style={styles.modalOver}>
+            <View style={styles.modalContainer}>
+              <Text style={styles.modalTitle}> Activity for {selectedDate}</Text>
+              <Text style={styles.modalText}>{selectedActivity}</Text>
+
+              {/* {selectedActivity !== 'No activity scheduled' &&(
+              <Image source={require('../assets/image/dog.jpg')} style={styles.avatar}/>
+            )} */}
+              {/* button for the close button */}
+              <TouchableOpacity style={styles.closeButton} onPress={() => setModalVisible(false)}>
+                <Text style={styles.buttonText}>Close</Text>
+              </TouchableOpacity>
+          </View>
+          </View>
+        </Modal>
+        </View>
       </View>
     </ScrollView>
   )
@@ -175,21 +217,192 @@ function Search() {
 
 // section for messageChats
 function Message() {
-  const [messages, setMessages] = useState([""])
-  return (
-    <View>
-      <Text>Message</Text>
+  const navigation = useNavigation();
+  const [searchText, setSearchText] = useState("");
+
+  const messageData = [
+    {
+      id: "1",
+      name: "Nissa",
+      message: "Hey! How are you?",
+      time: "1:20PM",
+      avatar: require ("../assets/image/dog.jpg"),
+    },
+
+    {
+      id: "2",
+      name: "Laptop",
+      message: "Hey! Can i cancel my the Appointment",
+      time: "2:30PM",
+      avatar: require ("../assets/image/minder.png"),
+    },
+
+    {
+      id: "3",
+      name: "Lina",
+      message: "Hey! Are you still coming to pick up the Dog",
+      time: "12:00PM",
+      avatar: require ("../assets/image/images.jpeg"),
+    },
+    {
+      id: "4",
+      name: "Ellen",
+      message: "Hey! Thank you",
+      time: "11:00AM",
+      avatar: require ("../assets/image/cute_dog.png"),
+    },
+  ]
+
+  //filter the message based on the text
+  const filteredMessage = messageData.filter((item) =>
+    item.name.toLowerCase().includes(searchText.toLowerCase()) ||
+    item.name.toLowerCase().includes(searchText.toLowerCase()) );
+
+  const renderMessageItem = ({item}) => (
+  <TouchableOpacity style={styles.messageItem} onPress={() => navigation.navigate("Chat", {name: item.name, avatar: item.avatar})}>
+
+    <Image source={item.avatar} style = {styles.avatar} />
+    <View style={styles.messageContent}>
+      <Text style={styles.name}>{item.name}</Text>
+      <Text style={styles.message}>{item.message}</Text>
     </View>
+      <Text style={styles.time}>{item.time}</Text>
+      </TouchableOpacity>
+      );
+
+      return (
+        <View style={styles.messageContainer}>
+          {/* search bar */}
+
+          <View style={styles.searchBarContainers}>
+            <Ionicons name="search" size={20} color="gray" style= {styles.searchIcons}/>
+            <TextInput style={styles.searchBar} placeholder="Search message..." value = {searchText} onChangeText={(texts) => setSearchText(texts)}/>
+          </View>
+
+          {/* Message List */}
+
+          <FlatList data = {filteredMessage} keyExtractor={(item) => item.id}
+          renderItem={renderMessageItem} contentContainerStyle={styles.messageList}
+          showsVerticalScrollIndicator = {false} />
+        </View>
+      );
+    };
+
+function User({}) {
+  // const {firstName, lastName, phoneNumber, address} = route.params || {};
+  const navigation = useNavigation()
+  const { isDarkmode, toggleTheme } = useTheme()
+  const [modalVisible, setModalVisible] = useState(false);
+  const [IsLiveGPSOn, setIsLiveGPSOn] = useState(false);
+  const toggleSwitch = () => setIsLiveGPSOn(previousState => !previousState);
+  const [selectedCurrency, setSelectedCurrency] = useState({
+    symbol: "💲",
+    name: "Currency",
+  })
+  const currencies = [
+    { symbol: "￡", name: "GPB" },
+    { symbol: "💲", name: "USD" },
+    { symbol: "¥", name: "JPY" },
+    { symbol: "$", name: "AUD" },
+    { symbol: "$", name: "CAD" },
+  ]
+
+  const handleSelectedCurrency = (currency) => {
+    setSelectedCurrency(currency)
+    setModalVisible(false)
+  }
+
+  return (
+    <ScrollView contentContainerStyle = {styles.cardsContainer}>
+    <GestureHandlerRootView>
+    <View style={[styles.userContainer, isDarkmode && styles.darkmodeContainer]}>
+     
+     {/* add a profile image */}
+      <Image source={require("../assets/image/cute_cartoon.jpg")} style={styles.profileImage} />
+
+      {/* display the updated fields */}
+      <TouchableOpacity onPress={() => navigation.push("MindersEditPage")} style={styles.editbutton}>
+        <Text style={styles.editText}>Edit Profile</Text>
+      </TouchableOpacity>
+
+      <View style={styles.sections}>
+        <Text style={styles.sectionTitle}>Booking Preferences</Text>
+
+        <TouchableOpacity style={styles.userOptions} onPress={() => setModalVisible(true)}>
+          <Ionicons name="cash-outline" size={24} color={isDarkmode}></Ionicons>
+          <Text style={[styles.optionText, isDarkmode && styles.darkText]}>Currency</Text>
+          <Text style={[styles.symbolOption, isDarkmode && styles.darkText]}>{selectedCurrency.symbol}</Text>
+        </TouchableOpacity>
+
+        <Modal
+          visible={modalVisible}
+          animationType="slide"
+          transparent={true}
+          onRequestClose={() => setModalVisible(false)}
+        >
+          <View style={styles.modalOver}>
+            <View style={styles.modalContainer}>
+              <Text style={styles.modalTitle}> Select Currency</Text>
+
+              <FlatList
+                data={currencies}
+                keyExtractor={(item) => item.name}
+                renderItem={({ item }) => (
+                  <TouchableOpacity style={styles.currencyItem} onPress={() => handleSelectedCurrency(item)}>
+                    <Text style={styles.currencyText}>
+                      {item.symbol} {item.name}
+                    </Text>
+                  </TouchableOpacity>
+                )}
+              />
+              <TouchableOpacity style={styles.closeButton} onPress={() => setModalVisible(false)}>
+                <Text style={styles.closeButtonText}>Close</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </Modal>
+      </View>
+
+      <View style={styles.sections}>
+        <Text style={styles.sectionTitle}>Contact Preferences</Text>
+        <TouchableOpacity style={styles.userOptions}>
+          <Ionicons name="mail-outline" size={24} color={isDarkmode}></Ionicons>
+          <Text style={[styles.optionText, isDarkmode && styles.darkText]}>Marketing Preferences</Text>
+        </TouchableOpacity>
+      </View>
+
+      <View style={styles.sections}>
+        <Text style={styles.sectionTitle}>Preferences</Text>
+        <TouchableOpacity style={styles.userOptions}>
+          <Ionicons name="alarm-outline" size={24} color={isDarkmode}></Ionicons>
+          <Text style={[styles.optionText, isDarkmode && styles.darkText]}>Reminder</Text>
+        </TouchableOpacity>
+        
+        <TouchableOpacity style = {styles.userOptions}>
+            <Ionicons name = "location-outline" size= {24} color = {isDarkmode}></Ionicons>
+              <Text style = {[styles.optionText,isDarkmode && styles.darkText]}>Live GPS</Text>
+                <View style = {styles.toggleOption}><Switch value = {IsLiveGPSOn} onValueChange={toggleSwitch} trackColor={{false: "#ccc", true: "#A855F7"}} thumbColor={IsLiveGPSOn ? "#fff" : "#666"}/></View>
+            </TouchableOpacity>
+            </View>
+
+      <View style={styles.sections}>
+        <Text style={styles.sectionTitle}>More</Text>
+        <TouchableOpacity style={styles.userOptions}>
+          <Ionicons name="help-circle-outline" size={24} color={isDarkmode}></Ionicons>
+          <Text style={[styles.optionText, isDarkmode && styles.darkText]}>FAQ</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.userOptions}>
+          <Ionicons name="book-outline" size={24} color={isDarkmode}></Ionicons>
+          <Text style={[styles.optionText, isDarkmode && styles.darkText]}>History</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+    </GestureHandlerRootView>
+    </ScrollView>
   )
 }
 
-function UserProfile() {
-  return (
-    <View>
-      <Text>UserProfile</Text>
-    </View>
-  )
-}
 
 function Settings() {
   const navigation = useNavigation()
@@ -232,6 +445,16 @@ function Settings() {
       </TouchableOpacity>
 
       <TouchableOpacity style={styles.settingsOptions}>
+        <Ionicons name="chatbubble-ellipses-outline" size={24} color={isDarkmode}></Ionicons>
+        <Text style={[styles.optionText, isDarkmode && styles.darkText]}>Feedback</Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity style={styles.settingsOptions}>
+        <Ionicons name="alarm-outline" size={24} color={isDarkmode}></Ionicons>
+        <Text style={[styles.optionText, isDarkmode && styles.darkText]}>Reminder</Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity style={styles.settingsOptions}>
         <Ionicons name="lock-closed-outline" size={24} color={isDarkmode}></Ionicons>
         <Text style={[styles.optionText, isDarkmode && styles.darkText]}>Privacy & Security</Text>
       </TouchableOpacity>
@@ -241,6 +464,11 @@ function Settings() {
         <Text style={[styles.optionText, isDarkmode && styles.darkText]}>Help & Support</Text>
       </TouchableOpacity>
 
+      <TouchableOpacity style={styles.settingsOptions}>
+        <Ionicons name="cog-outline" size={24} color={isDarkmode}></Ionicons>
+        <Text style={[styles.optionText, isDarkmode && styles.darkText]}>System Settings</Text>
+      </TouchableOpacity>
+
       <TouchableOpacity style={[styles.settingsOptions, isDarkmode && styles.signOutText]} onPress={handlesignOut}>
         <Ionicons name="log-out-outline" size={24} color="#E63946"></Ionicons>
         <Text style={[styles.optionText, isDarkmode && styles.darkText]}>Sign Out</Text>
@@ -248,6 +476,7 @@ function Settings() {
     </View>
   )
 }
+
 
 export default function MinderProfile() {
   const navigation = useNavigation()
@@ -273,7 +502,7 @@ export default function MinderProfile() {
             iconName = focused ? "search" : "search-outline"
           } else if (route.name === "Message") {
             iconName = focused ? "chatbubble" : "chatbubble-outline"
-          } else if (route.name === "UserProfile") {
+          } else if (route.name === "User") {
             iconName = focused ? "person" : "person-outline"
           } else if (route.name === "Settings") {
             iconName = focused ? "settings" : "settings-outline"
@@ -319,7 +548,7 @@ export default function MinderProfile() {
       <Tab.Screen name="Home" component={HomeScreen} options={{ title: "Welcome👋🏽" }} />
       <Tab.Screen name="Search" component={Search} />
       <Tab.Screen name="Message" component={Message} />
-      <Tab.Screen name="UserProfile" component={UserProfile} />
+      <Tab.Screen name="User" component={User} />
       <Tab.Screen name="Settings" component={Settings} />
     </Tab.Navigator>
   )
@@ -331,8 +560,264 @@ const styles = StyleSheet.create({
     backgroundColor: "#F8F5F2",
     alignItems: "center",
     paddingVertical: 20,
+    paddingHorizontal:10
   },
 
+  section:{
+    marginBottom: 20
+  },
+  heading: {
+    fontSize:22,
+    fontWeight:'600',
+    color: '#333',
+    marginBottom:10,
+    textAlign:'center'
+  },
+
+  card:{
+    backgroundColor:'#fff',
+    borderRadius: 10,
+    shadowColor: '#000',
+    shadowOffset: {width:0, height:2},
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    elevation: 5,
+    padding:20,
+  },
+  
+  calender:{
+    marginTop: 10,
+    borderRadius:10,
+    overflow: 'hidden',
+    // backgroundColor:'#FAF3E0',
+    // padding:10,
+    // shadowColor: '#aaa',
+    // shadowOffset: {width:0, height:2},
+    // shadowOpacity: 0.3,
+    // shadowRadius: 4,
+    // elevation: 6,
+    // borderWidth: 1,
+    // borderColor:"#E5D5C3",
+    // position: 'relative'
+  },
+
+  selectedDateText:{
+    marginTop: 15,
+    fontSize:16,
+    color: '#333',
+    textAlign:'center',
+    marginBottom: 20
+  },
+
+  cardText: {
+    fontSize:16,
+    color:'#555',
+    marginBottom: 10,
+    paddingBottom: 15,
+    fontWeight: "bold",
+    textAlign: 'center'
+  },
+  
+  button:{
+    backgroundColor: '#A855F7',
+    paddingVertical: 12,
+    borderRadius: 8,
+    alignItems: 'center'
+  },
+  buttonText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight:'500'
+  },
+
+  modalOver: {
+    flex:1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0,0,0,0.5)'
+  },
+  modalContainer:{
+    backgroundColor: '#fff',
+    borderRadius:10,
+    padding:20,
+    width:'80%',
+    alignItems: 'center'
+  },
+  modalTitle:{
+    fontSize: 20,
+    fontWeight:'600',
+    color: '#333',
+    marginBottom:15,
+    marginLeft:50,
+    top: 5
+  },
+  modalText:{
+    fontSize:16,
+    color:'#555',
+    marginLeft:1,
+    marginBottom:16,
+    textAlign:'center',
+    top: 3,
+  },
+
+  // avatar:{
+  //   width:50,
+  //   height:50,
+  //   borderRadius:25,
+  //   marginRight: 260,
+  //   bottom: 30
+  // },
+
+  closeButton:{
+    backgroundColor: '#A855F7',
+    paddingVertical: 12,
+    borderRadius: 8,
+    width: '100%',
+    alignItems: 'center'
+  },
+
+  // message style
+  messageContainer: {
+    flex: 1,
+    backgroundColor: 'white',
+  },
+
+  searchBarContainers: {
+    flexDirection: "row",
+    alignItems:'center',
+    backgroundColor: "#e9ecef",
+    padding: 5,
+    borderRadius: 10,
+    margin: 10,
+  },
+
+  searchIcon: {
+    marginRight: 10
+  },
+
+  searchBar: {
+    flex:1,
+    height: 40,
+    fontSize: 16,
+  },
+
+  messageList:{
+    paddingHorizontal: 10
+  },
+
+  messageItem: {
+    flexDirection: "row",
+    alignItems: 'center',
+    backgroundColor: '#ffffff',
+    borderRadius:10,
+    paddingVertical: 15,
+    paddingHorizontal: 10,
+    marginBottom: 10,
+    shadowColor: '#000',
+    shadowOffset: {width: 0, height: 2},
+    shadowOpacity:0.1,
+    shadowRadius: 5,
+    elevation: 3
+  },
+
+  avatar: {
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    marginRight: 10
+  },
+
+  messageContent: {
+    flexGrow: 1,
+    flexShrink: 1
+  },
+
+  name: {
+    fontSize: 16,
+    fontWeight: "bold",
+    color: '#333'
+  },
+  message: {
+    color: 'gray'
+  },
+
+  time: {
+    fontStyle: 'italic'
+  },
+
+  // css styling for user
+  userContainer: {
+    flex: 1,
+    alignItems: "center",
+    padding: 20,
+    backgroundColor: "#f8f9fa",
+  },
+  profileImage: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    marginTop: 10,
+    borderWidth: 4,
+    borderColor: "#A855F7",
+  },
+  bio: {
+    fontSize: 14,
+    color: "gray",
+    marginTop: 5,
+  },
+  username: {
+    fontSize: 22,
+    fontWeight: "bold",
+    marginTop: 10,
+  },
+  editbutton: {
+    backgroundColor: "#A855F7",
+    borderRadius: 50,
+    padding: 10,
+    top: 15,
+    marginBottom: 35,
+  },
+  userOptions: {
+    flexDirection: "row",
+    alignItems: "center",
+    padding: 12,
+    backgroundColor: "white",
+    paddingHorizontal: 10,
+    borderRadius: 10,
+    marginBottom: 10,
+    shadowColor: "#000",
+    shadowOffset: { width: 8, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 5,
+    elevation: 3,
+  },
+
+  sections: {
+    width: "100%",
+    marginTop: 20,
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: "bold",
+    color: "#444",
+    marginBottom: 10,
+  },
+  toggleOption:{
+    left: 200
+  },
+
+
+
+
+
+
+
+
+
+
+
+
+  
   userImage: {
     resizeMode: "contain",
     height: 40,
@@ -393,12 +878,13 @@ const styles = StyleSheet.create({
     borderColor: "#CCC",
   },
 
-  cardText: {
-    fontSize: 16,
-    fontWeight: "bold",
-    color: "#444",
-    textAlign: "center",
-  },
+  // cardText: {
+  //   fontSize: 16,
+  //   fontWeight: "bold",
+  //   color: "#444",
+  //   textAlign: "center",
+  //   paddingBottom: 15
+  // },
 
   // booking section
   bookingContainer: {

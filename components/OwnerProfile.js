@@ -17,7 +17,7 @@ import { createBottomTabNavigator } from "@react-navigation/bottom-tabs"
 import { Ionicons } from "@expo/vector-icons"
 import { GestureHandlerRootView,Switch, TextInput } from "react-native-gesture-handler"
 import { useTheme } from "./ThemeContent"
-import { Appearance } from "react-native" // Import Appearance instead
+import { Appearance } from "react-native" // Import Appearance
 import { useAuth } from "./AuthContext"
 import { useEffect } from "react"
 
@@ -57,7 +57,6 @@ function HomeScreen() {
             </View>
 
                 <View style={styles.petRow}>
-
                 <TouchableOpacity onPress={() => navigation.navigate('PetDetails', {petName: 'Bolt', petImage: require('../assets/image/cute_dog.png')})} 
                 style = {styles.viewPetProfile}>
                 <View style={styles.petItem}>
@@ -547,13 +546,15 @@ export default function OwnerProfile() {
 
         // header
         headerLeft: () => (
-          <TouchableOpacity onPress={() => navigation.goBack()}>
+          // <TouchableOpacity onPress={() => navigation.goBack()}>
+          <TouchableOpacity onPress={() => navigation.navigate("MinderProfile")}>
             <Ionicons name="arrow-back" size={24} color={isDarkmode ? "white" : "black"} />
           </TouchableOpacity>
         ),
-
+        
         headerRight: () => (
-          <TouchableOpacity onPress={() => navigation.goBack()}>
+          // <TouchableOpacity onPress={() => navigation.goBack()}>
+          <TouchableOpacity onPress={() => navigation.navigate("MinderProfile")} >
             <Image style={styles.userImage} source={require("../assets/image/icon.png")} />
           </TouchableOpacity>
         ),
@@ -826,8 +827,8 @@ const styles = StyleSheet.create({
     color: "white",
   },
 
+  // css styling for user
   userContainer: {
-    // css styling for user
     flex: 1,
     alignItems: "center",
     padding: 20,
