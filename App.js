@@ -20,6 +20,7 @@ import BookingScreen from "./components/BookingScreen"
 import AvailableMinders from "./components/AvailableMinders"
 import BookingApprovalScreen from "./components/BookingApprovalScreen.js"
 import MindersEditPage from "./components/MindersEditPage.js"
+import ViewPayment from "./components/ViewPayment.js"
 
 
 // Ignore specific warnings
@@ -65,6 +66,7 @@ function App() {
             <Stack.Screen name = "AvailableMinders" component={AvailableMinders}/>
             <Stack.Screen name = "BookingApprovalScreen" component={BookingApprovalScreen}/>
             <Stack.Screen name = "MindersEditPage" component={MindersEditPage}/>
+            <Stack.Screen name = "ViewPayment" component={ViewPayment}/>
       </Stack.Navigator>
       </NavigationContainer>
       </ThemeProvider>

@@ -700,21 +700,17 @@ const styles = StyleSheet.create({
   searchBar: {
     flex: 1,
     fontSize: 16,
-
   },
 
   searchBarContainer: {
-    height: 40,
-    backgroundColor: "#EC9706",
-    borderRadius: 12,
-    paddingHorizontal: 12,
     flexDirection: "row",
-    alignItems: "center",
-    position: "relative",
-    shadowColor: "#000",
-    shadowOpacity: 0.1,
-    shadowRadius: 5,
-    elevation: 3,
+    alignItems:'center',
+    backgroundColor: "#F8F5F2",
+    padding: 1,
+    borderRadius: 10,
+    margin: -5,
+    borderWidth: 1,
+    borderColor: 'gray'
   },
 
   searchIcons: {
@@ -840,7 +836,7 @@ const styles = StyleSheet.create({
     borderRadius: 50,
     marginTop: 10,
     borderWidth: 4,
-    borderColor: "#A855F7",
+    borderColor: "#1E90FF",
   },
   bio: {
     fontSize: 14,
@@ -853,7 +849,7 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   editbutton: {
-    backgroundColor: "#A855F7",
+    backgroundColor: "#1E90FF",
     borderRadius: 50,
     padding: 10,
     top: 15,
