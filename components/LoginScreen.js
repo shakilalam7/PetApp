@@ -242,7 +242,7 @@ export default function LoginScreen() {
 
 // css styling
 const styles = StyleSheet.create({
-  // Keeping existing styles
+
   container: {
     flex: 1,
     justifyContent: "center",
@@ -352,6 +352,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingRight: 50, // Make room for the eye icon
   },
+  
   // New styles for the forgot password link
   forgotPasswordContainer: {
     alignItems: "flex-end",

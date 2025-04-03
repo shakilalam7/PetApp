@@ -49,6 +49,12 @@ function HomeScreen() {
     return acc;
   }, {})
 
+  const navigatetoViewPayment = () => {
+    navigation.navigate('ViewPayment', {
+      hourlyRate : 24
+    });
+  };
+
   const navigateToApprovalScreen = () => {
     navigation.navigate('BookingApprovalScreen', {
       selectedDate, selectedActivity
@@ -67,7 +73,7 @@ function HomeScreen() {
           markedDates={{
           ...markedDates, [selectedDate]: {
             selected: true,
-            selectedColor: '#A855F7',
+            selectedColor: '#1E90FF',
             selectedTextColor: '#fff',
           },
         }}
@@ -93,7 +99,7 @@ function HomeScreen() {
             <Text style = {styles.heading}>Payment History</Text>
             <View style={styles.card}>
             <Text style = {styles.cardText}>View payment history here</Text>
-            <TouchableOpacity style={styles.button}>
+            <TouchableOpacity style={styles.button} onPress={navigatetoViewPayment}>
               <Text style={styles.buttonText}>View Payments</Text>
             </TouchableOpacity>
           </View>
@@ -123,6 +129,8 @@ function HomeScreen() {
     </ScrollView>
   )
 }
+
+
 
 // function for the search
 function Search() {
@@ -276,7 +284,8 @@ function Message() {
 
           <View style={styles.searchBarContainers}>
             <Ionicons name="search" size={20} color="gray" style= {styles.searchIcons}/>
-            <TextInput style={styles.searchBar} placeholder="Search message..." value = {searchText} onChangeText={(texts) => setSearchText(texts)}/>
+            <TextInput style={styles.searchBar} placeholder="Search message..."
+            value = {searchText} onChangeText={(texts) => setSearchText(texts)}/>
           </View>
 
           {/* Message List */}
@@ -545,7 +554,7 @@ export default function MinderProfile() {
       })}
     >
       {/* buttom tab names  */}
-      <Tab.Screen name="Home" component={HomeScreen} options={{ title: "Welcome👋🏽" }} />
+      <Tab.Screen name="Home" component={HomeScreen} options={{ title: "Welcome" }} />
       <Tab.Screen name="Search" component={Search} />
       <Tab.Screen name="Message" component={Message} />
       <Tab.Screen name="User" component={User} />
@@ -619,7 +628,7 @@ const styles = StyleSheet.create({
   },
   
   button:{
-    backgroundColor: '#A855F7',
+    backgroundColor: '#1E90FF',
     paddingVertical: 12,
     borderRadius: 8,
     alignItems: 'center'
@@ -661,7 +670,7 @@ const styles = StyleSheet.create({
   },
 
   // avatar:{
-  //   width:50,
+  //   width:50, #EC9706
   //   height:50,
   //   borderRadius:25,
   //   marginRight: 260,
@@ -669,7 +678,7 @@ const styles = StyleSheet.create({
   // },
 
   closeButton:{
-    backgroundColor: '#A855F7',
+    backgroundColor: '#1E90FF',
     paddingVertical: 12,
     borderRadius: 8,
     width: '100%',
@@ -685,10 +694,12 @@ const styles = StyleSheet.create({
   searchBarContainers: {
     flexDirection: "row",
     alignItems:'center',
-    backgroundColor: "#e9ecef",
-    padding: 5,
+    backgroundColor: "#F8F5F2",
+    padding: 10,
     borderRadius: 10,
     margin: 10,
+    borderWidth: 1,
+    borderColor: 'gray'
   },
 
   searchIcon: {
@@ -758,7 +769,7 @@ const styles = StyleSheet.create({
     borderRadius: 50,
     marginTop: 10,
     borderWidth: 4,
-    borderColor: "#A855F7",
+    borderColor: "#1E90FF",
   },
   bio: {
     fontSize: 14,
@@ -771,11 +782,14 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   editbutton: {
-    backgroundColor: "#A855F7",
+    backgroundColor: "#1E90FF",
     borderRadius: 50,
     padding: 10,
     top: 15,
     marginBottom: 35,
+  },
+  editText:{
+    color: 'white',
   },
   userOptions: {
     flexDirection: "row",
@@ -943,18 +957,29 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
 
-  searchBarContainer: {
-    height: 40,
-    backgroundColor: "#EC9706",
-    borderRadius: 12,
-    paddingHorizontal: 12,
+  // searchBarContainer: {
+  //   height: 40,
+  //   backgroundColor: "#F8F5F2",
+  //   borderRadius: 12,
+  //   paddingHorizontal: 12,
+  //   flexDirection: "row",
+  //   alignItems: "center",
+  //   position: "relative",
+  //   shadowColor: "#000",
+  //   shadowOpacity: 0.1,
+  //   shadowRadius: 5,
+  //   elevation: 3,
+  // },
+
+  searchBarContainer:{
     flexDirection: "row",
-    alignItems: "center",
-    position: "relative",
-    shadowColor: "#000",
-    shadowOpacity: 0.1,
-    shadowRadius: 5,
-    elevation: 3,
+    alignItems:'center',
+    backgroundColor: "#F8F5F2",
+    padding: 10,
+    borderRadius: 10,
+    margin: -5,
+    borderWidth: 1,
+    borderColor: 'gray'
   },
 
   searchIcon: {

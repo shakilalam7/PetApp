@@ -7,10 +7,7 @@ import { resetPassword } from "../firebase/auth"
 
 export default function Recoverpassword() {
   const navigation = useNavigation() // for navigation between pages
-  const [showPasswordFields, setShowPasswordFields] = useState(false) // use to set the visibilty
   const [email, setEmail] = useState("")
-  const [newPassword, setNewPassword] = useState("")
-  const [confirmPassword, setConfirmPassword] = useState("")
   const [loading, setLoading] = useState(false)
 
   const handleResetPassword = async () => {
@@ -39,34 +36,32 @@ export default function Recoverpassword() {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.text}>Recover password</Text>
+      <Text style={styles.title}>Recover password</Text>
 
-      {/* form */}
-      <View>
-        <Text style={styles.mailtext}>Enter your email</Text>
+      {/* Email form */}
+        <Text style={styles.label}>Enter your email</Text>
         <TextInput
           style={styles.userinput}
-          placeholder="email"
-          placeholderTextColor={"#aaa"}
+          placeholder="name@email.com"
+          placeholderTextColor={"#888"}
           value={email}
           onChangeText={setEmail}
           keyboardType="email-address"
           autoCapitalize="none"
         />
-      </View>
 
-      <View>
+
+       {/* Reset Password Button */}
         <TouchableOpacity onPress={handleResetPassword} disabled={loading} style={styles.resetButton}>
-          <Text style={styles.resetButtonText}>{loading ? "Sending..." : "Reset Password"}</Text>
+          {loading ? <ActivityIndicator color = "#fff"/> : <Text style={styles.resetButtonText}> Reset Password</Text>}
         </TouchableOpacity>
-      </View>
+    
 
-      <View style={styles.backbuttonContainer}>
-        <TouchableOpacity onPress={() => navigation.navigate("Login")} style={styles.userback}>
-          <Text style={styles.buttonText}>Back</Text>
+      {/* Back button */}
+        <TouchableOpacity onPress={() => navigation.navigate("Login")} style={styles.backbutton}>
+          <Text style={styles.backButtonText}>Back to Login</Text>
         </TouchableOpacity>
       </View>
-    </View>
   )
 }
 
@@ -74,88 +69,71 @@ export default function Recoverpassword() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor:'#f4f5f7',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 20,
   },
 
-  text: {
-    padding: 80,
-    backgroundColor: "gray",
-    fontWeight: "bold",
-    fontStyle: "italic",
-    textAlign: "center",
+  title:{
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#333',
+    marginBottom: 20
   },
+  label:{
+    fontSize: 16,
+    color: '#555',
+    alignSelf: 'flex-start',
+    marginBottom: 5
+  },
+
   // email/password input
   userinput: {
-    borderRadius: 8,
-    backgroundColor: "#C0C0C0",
-    padding: 20,
-    width: "70%",
-    paddingHorizontal: 10,
-    color: "#000000",
-    marginBottom: 30,
-    marginLeft: 40,
-  },
-  //back button
-  userback: {
-    borderRadius: 5,
-    backgroundColor: "green",
-    width: 90,
-    fontSize: 20,
-    padding: 12,
-    marginLeft: 50,
-    alignItems: "center",
-  },
-
-  //text of the continue button
-  buttonText: {
+    width: "100%",
+    height: 50,
+    backgroundColor: "#fff",
+    borderRadius: 10,
+    paddingHorizontal: 15,
     fontSize: 16,
-    fontWeight: "bold",
-  },
-
-  //text of the mailtext
-  mailtext: {
-    padding: 20,
-    textAlign: "center",
-    marginRight: 220,
-  },
-
-  //text of the password
-  passwordtext: {
-    textAlign: "center",
-    padding: 20,
-    marginRight: 170,
-  },
-
-  //dog logo
-  dog_arrow: {
-    width: 100,
-    height: 80,
-    resizeMode: "contain",
-    marginTop: -100,
-    marginLeft: 300,
+    borderColor: '#ddd',
+    borderWidth: 1,
+    marginBottom: 20,
+    shadowColor: '#000',
+    shadowOpacity: 0.1,
+    shadowOffset: {width:0, height: 2},
+    shadowRadius: 3,
+    elevation: 2
   },
 
   resetButton: {
-    backgroundColor: "purple",
-    borderRadius: 5,
-    width: "50%",
-    padding: 13,
-    marginTop: 20,
+    width: '80%',
+    backgroundColor: "blue",
     alignItems: "center",
-    alignSelf: "center",
+    paddingVertical: 15,
+    borderRadius: 25,
+    shadowColor: '#1E90FF',
+    shadowOpacity: 0.3,
+    shadowOffset: {width:0, height: 4},
+    shadowRadius: 5,
+    elevation: 3
   },
 
   resetButtonText: {
     fontSize: 16,
     fontWeight: "bold",
-    color: "white",
+    color: "#fff",
   },
 
   // backbutton
-  backbuttonContainer: {
-    position: "absolute",
-    bottom: 20,
-    left: "10%",
-    margin: 60,
-    transform: [{ translateX: -45 }],
+  backbutton: {
+    marginTop: 20,
+  },
+  backButtonText:{
+    fontSize: 20,
+    color: "blue",
+    fontWeight: 'bold',
+    fontStyle: 'italic',
+    textDecorationLine: 'underline',
   },
 })

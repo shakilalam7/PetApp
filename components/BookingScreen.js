@@ -2,7 +2,7 @@ import {View, Text, Image, StyleSheet,ScrollView, TouchableOpacity, SearchBar, u
 import React, {useState} from 'react';
 import { useNavigation} from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import {Ionicons} from '@expo/vector-icons';
+import {Ionicons, FontAwesome} from '@expo/vector-icons';
 import { useTheme } from './ThemeContent';
 import * as ImagePicker from 'expo-image-picker'
 import { Button, FlatList } from 'react-native';
@@ -17,7 +17,7 @@ const defaultColors = {
   textSecondary: '#666666',
   cardBackground: '#A855F7',
   card: '#f5f5f5',
-  primary: '#6e45e2',
+  primary: '#1E90FF',
   
 };
 
@@ -36,7 +36,6 @@ export default function BookingScreen() {
     const [date, setDate] = useState(new Date());
 
     const services = ['Dog Walking', 'Dog Boarding', 'Vet Service', 'Grooming'];
-    const minders = ['Line', 'Me', 'Hanny', 'Grace'];
     const paymentMethods = ['Credit Card', 'Apple Pay', 'Google Pay'];
 
   
@@ -67,18 +66,22 @@ export default function BookingScreen() {
     keyExtractor ={item => item} 
     renderItem={({item}) => (
 
+
     <TouchableOpacity 
-      style={[styles.serviceButton, service === item && styles.selectedButton, 
-      {backgroundColor: colors.card}]} onPress={() => setService(item)}>
+      style={[styles.serviceButton, 
+        service === item && styles.selectedButton, 
+      { backgroundColor: service === item ? 
+        colors.primary : colors.card}]} onPress={() => setService(item)}>
 
         <Ionicons name = { item === 'Dog Walking' ? 'walk' :
          item === 'Dog Boarding' ? 'home' : 
          item === 'Vet Service' ? 'medkit': 'cut'} 
 
-         size={20} color={service === item ? colors.primary: colors.textSecondary}
+         size={20} color={service === item ? '#fff': colors.textSecondary}
          />
         
-        <Text style={[styles.serviceText, {color:service === item ? colors.primary : colors.text}]}>{item}</Text>
+        <Text style={[styles.serviceText,
+           {color:service === item ? '#fff' : colors.text}]}>{item}</Text>
         </TouchableOpacity>
     )}
   />
@@ -93,7 +96,7 @@ export default function BookingScreen() {
     <TouchableOpacity onPress={() => setShowDatePicker(true)}
      style = {[styles.dateButton, {backgroundColor:colors.card}]} >
 
-      <Ionicons name = "calendar-outline" size={24} color={colors.primary}/>
+      <Ionicons name = "calendar-outline" size={24} color={colors.textSecondary}/>
       <Text style = {[styles.dateText, {color:colors.text}]}>{date.toLocaleDateString('en-UK', {
         weekday: 'long',
         month: 'long',
@@ -192,13 +195,19 @@ export default function BookingScreen() {
             keyExtractor={item => item} 
             renderItem={({item}) => (
 
-        <TouchableOpacity style={[styles.paymentButton, paymentMethod === item && styles.selectedPaymentButton, {backgroundColor: colors.card}]} onPress={() => setPaymentMethod(item)}>
-          <Ionicons name={item ==='Credit Card' ? 'card' :
+              
+
+        <TouchableOpacity style={[styles.paymentButton, 
+          paymentMethod === item && styles.selectedPaymentButton, 
+            {backgroundColor: paymentMethod === item ? colors.primary : colors.card}]} 
+        onPress={() => setPaymentMethod(item)}>
+      
+          <Ionicons name ={item ==='Credit Card' ? 'card' :
               item ==='Apple Pay' ? 'logo-apple' : 'logo-google'
              }
              size={20}
-             color={paymentMethod === item ? colors.primary : colors.textSecondary}/>
-            <Text style={[styles.paymentText, {color:paymentMethod === item ? colors.primary : colors.text}]}>{item}</Text>
+             color={paymentMethod === item ? '#fff' : colors.textSecondary}/>
+            <Text style={[styles.paymentText, {color:paymentMethod === item ? '#fff' : colors.text}]}>{item}</Text>
         </TouchableOpacity>
       )}
       />
@@ -210,7 +219,7 @@ export default function BookingScreen() {
   <TouchableOpacity style={styles.confirmButton} onPress={onConfirmBooking}>
 
     {/* <LinearGradient colors={['#6345E2', '#88D3CE']} */}
-    <LinearGradient colors={['red', 'blue']}
+    <LinearGradient colors={['#1E90FF', 'blue']}
     style={styles.gradient} start = {{x:0, y:0}} end = {{x:1, y:1}}>
     
     <Text style = {styles.confirmText}>Confirm Booking</Text>
@@ -282,7 +291,7 @@ const styles = StyleSheet.create({
   },
 
   selectedButton: {
-    borderWidth: 2,
+    borderWidth: 0.1,
   },
 
   serviceText:{
@@ -371,7 +380,7 @@ const styles = StyleSheet.create({
   },
 
   selectedPaymentButton: {
-    borderWidth: 2
+    borderWidth: 0.2
   },
 
   confirmButton:{

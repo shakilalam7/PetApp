@@ -60,7 +60,7 @@ const styles = StyleSheet.create({
 
       button:{
         // backgroundColor: '#3498db',
-        backgroundColor: '#A855F7',
+        backgroundColor: '#1E90FF',
         paddingVertical: 12,
         paddingHorizontal: 25,
         borderRadius:8,
