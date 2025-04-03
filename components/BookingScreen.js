@@ -7,15 +7,29 @@ import { useTheme } from './ThemeContent';
 import * as ImagePicker from 'expo-image-picker'
 import { Button, FlatList } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
+import { LinearGradient } from 'expo-linear-gradient';
+import { GestureHandlerRootView} from "react-native-gesture-handler"
+
+
+const defaultColors = {
+  background: '#ffffff',
+  text: '#000000',
+  textSecondary: '#666666',
+  cardBackground: '#A855F7',
+  card: '#f5f5f5',
+  primary: '#6e45e2',
+  
+};
+
 
 export default function BookingScreen() {
     const navigate = useNavigation();
-    const {isDarkmode} = useTheme();
-    const [name, setname] = useState('');
+    const {isDarkmode = false, colors = defaultColors} = useTheme();
+    const [name, setName] = useState('');
     const [email, setEmail] = useState('');
     const [phoneNumber, setPhoneNumber] = useState('');
     const [service, setService] = useState('');
-    const [minder, setminder] = useState(null);
+    const [minder, setMinder] = useState(null);
     const [showMinderModal, setShowMinderModal] = useState (false);
     const [paymentMethod, setPaymentMethod] = useState('');
     const [showDatePicker, setShowDatePicker] = useState(false);
@@ -32,181 +46,356 @@ export default function BookingScreen() {
     
   return (
 
-    <View style = {styles.container}>
-      <Text style = {styles.title}>Booking an Appointment</Text>
+    <ScrollView>
+    <View style= {[styles.container, {backgroundColor: colors.background}]}>
 
-      <Text style = {styles.label}>Select Service</Text>
+    <View style = {styles.header}>
+    <TouchableOpacity style={styles.f_arrow} onPress={() => navigate.goBack()}>
+    <Ionicons name = "arrow-back" size={30} color={colors.textSecondary}/>
+    </TouchableOpacity>
+      <Text style = {[styles.title, {color:colors.text}]}>Booking an Appointment</Text>
+      <Text style = {[styles.subtitle, {color:colors.textSecondary}]}>Fill in the details to schedule your pet care</Text></View>
+
+  <View style={styles.section}>
+    <Text style = {[styles.sectionTitle, {color:colors.text}]}>Service Type</Text>
+
 
     <View style = {styles.flatListContainer}>
-    <FlatList data={services} horizontal 
+    <FlatList 
+    data={services} 
+    horizontal showsHorizontalScrollIndicator = {false}
     keyExtractor ={item => item} 
-      renderItem={({item}) => (
-      <TouchableOpacity style={[styles.serviceButton, service === item && styles.selectedButton]} onPress={() => setService(item)}>
-        <Text>{item}</Text>
-      </TouchableOpacity>
+    renderItem={({item}) => (
+
+    <TouchableOpacity 
+      style={[styles.serviceButton, service === item && styles.selectedButton, 
+      {backgroundColor: colors.card}]} onPress={() => setService(item)}>
+
+        <Ionicons name = { item === 'Dog Walking' ? 'walk' :
+         item === 'Dog Boarding' ? 'home' : 
+         item === 'Vet Service' ? 'medkit': 'cut'} 
+
+         size={20} color={service === item ? colors.primary: colors.textSecondary}
+         />
+        
+        <Text style={[styles.serviceText, {color:service === item ? colors.primary : colors.text}]}>{item}</Text>
+        </TouchableOpacity>
     )}
- />
- </View>
+  />
+  </View>
+</View>
   
-    {/* select date for the booking */}
-    <Text style = {styles.label}>Select Date & Time</Text>
-    <TouchableOpacity onPress={() => setShowDatePicker(true)} style = {styles.dateButton}>
-      <Ionicons name = "calendar-outline" size={20}/>
-      <Text>{date.toDateString()}</Text>
+
+  {/* select date for the booking */}
+    <View style={styles.section}>
+    <Text style = {[styles.sectionTitle, {color: colors.text}]}>Select Date & Time</Text>
+    
+    <TouchableOpacity onPress={() => setShowDatePicker(true)}
+     style = {[styles.dateButton, {backgroundColor:colors.card}]} >
+
+      <Ionicons name = "calendar-outline" size={24} color={colors.primary}/>
+      <Text style = {[styles.dateText, {color:colors.text}]}>{date.toLocaleDateString('en-UK', {
+        weekday: 'long',
+        month: 'long',
+        day: 'numeric',
+        year: 'numeric',
+   
+      })}
+      </Text>
+
+      <Ionicons name = "chevron-forward" size={24} color={colors.textSecondary}/>
       </TouchableOpacity>
         
         {showDatePicker && (
           <DateTimePicker value = {date} 
             mode = "date" 
-            display= "default" 
+            display= "spinner" 
             onChange={(event, selectedDate) => {
               setShowDatePicker(false);
               if (selectedDate) setDate(selectedDate)
             }}
+          themeVariant={isDarkmode ? 'dark' : 'light'}
           />
         )}
-
-
-    {/* <Text style = {styles.label}>Choose a Minder</Text>
-        <TouchableOpacity onPress={() => setShowMinderModal(true)} style = {styles.minderButton}>
-          <Text>{minder || 'Select a minder'}</Text>
-        </TouchableOpacity> */}
-
-        <Text style = {styles.label}>Choose a Minder</Text>
-        <TouchableOpacity onPress={() => navigate.navigate('AvailableMinders', {onselectMinder: setminder})} style = {styles.minderButton}>
-          <Text style={styles.minderTitle}>{minder || 'Select a minder'}</Text>
-        </TouchableOpacity>
-
-    <Modal visible = {showMinderModal} animationType= "slide">
-          <View style = {styles.modalContent}>
-            <FlatList data = {minders} keyExtractor={item => item} renderItem={({item}) => (
-              <TouchableOpacity onPress={() => { setminder(item); setShowMinderModal(false);}}>
-                <Text style={styles.minderItem}>{item} </Text>
-              </TouchableOpacity>
-          )}
-        /> 
-
-      <Button title= 'Close' onPress={() => setShowMinderModal(false)}/> 
       </View>
-    </Modal>
 
 
-    <Text style = {styles.label}> Your Details</Text>
-    <TextInput style = {styles.userinput} placeholder='Full Name' placeholderTextColor={'gray'} value={name} onChangeText={setname}></TextInput>
-    <TextInput style = {styles.userinput} placeholder='Email' placeholderTextColor={'gray'}  value={email} onChangeText={setEmail}></TextInput>
+
+      {/* Minder Selection */}
+      <View style={styles.section}>
+
+      <Text style = {[styles.sectionTitle, {color: colors.text}]}>Choose a minder</Text>
+        <TouchableOpacity 
+        onPress={() => navigate.navigate('AvailableMinders', {onselectMinder: setMinder})} 
+        style = {[styles.minderButton, {backgroundColor: colors.card}]} >
+
+          {minder ? (
+            <View style={styles.minderSelected}>
+            <View style = {[styles.avatar, {backgroundColor: colors.primary}]}>
+              <Text style={styles.avatarText}>{minder.charAt(0)}</Text>
+            </View> 
+
+            <Text style = {[styles.minderName, {color: colors.text}]}>{minder}</Text>
+            </View>
+
+            ) : (
+          
+          <Text style = {[styles.minderPlaceholder, {color: colors.textSecondary}]}>Select a minder</Text>
+        )}
+
+          <Ionicons name = "chevron-forward" size={20} color={colors.textSecondary}/>
+        </TouchableOpacity>
+      </View>
+  
 
 
-    <Text style = {styles.label}>Payment Method</Text>
+     {/* User Details */}
+    <View style={styles.section}>
+      <Text style = {[styles.sectionTitle, {color: colors.text}]}>Your Details</Text>
 
-    <View style = {styles.flatListContainer}>
+    <View style={[styles.inputContainer, {backgroundColor:colors.card}]}>
+      <Ionicons name ="person-outline" size ={20} color={colors.textSecondary}/>
 
-    <FlatList data={paymentMethods} 
-    horizontal keyExtractor={item => item} 
-    contentContainerStyle = {{paddingHorizontal: 5}}
-    renderItem={({item}) => (
-      <TouchableOpacity style={[styles.serviceButton, paymentMethod === item && styles.selectedButton]} onPress={() => setPaymentMethod(item)}>
-        <Text>{item}</Text>
-      </TouchableOpacity>
-    )}
-    />
+      <TextInput style = {[styles.input, {color:colors.text}]} 
+        placeholder='Full Name' 
+        placeholderTextColor={colors.textSecondary} value={name} 
+        onChangeText={setName}
+       />
     </View>
-     
 
+  <View style={[styles.inputContainer, {backgroundColor:colors.card}]}>
+    <Ionicons name ="mail-outline" size ={20} colors={colors.textSecondary}/>
+      
+      <TextInput style = {[styles.input, {color:colors.text}]} placeholder='Email'
+         placeholderTextColor={'gray'} 
+          value={email} 
+          onChangeText={setEmail} keyboardType='email-address'/>
+        </View>
+
+
+    <View style={[styles.inputContainer, {backgroundColor:colors.card}]}>
+
+        <Ionicons name ="call-outline" size ={20} colors={colors.textSecondary}/>
+        <TextInput style = {[styles.input, {color:colors.text}]} placeholder='Phone Number'
+            placeholderTextColor={'gray'} 
+              value={phoneNumber} onChangeText={setPhoneNumber} keyboardType='phone-pad'/>
+        </View>
+      </View>
+
+
+    <View style={styles.section}>
+      <Text style = {[styles.sectionTitle, {color: colors.text}]}>Payment Method</Text>
+      
+      <View style = {styles.flatListContainer}>
+          <FlatList data={paymentMethods} 
+            horizontal showsHorizontalScrollIndicator = {false}
+            keyExtractor={item => item} 
+            renderItem={({item}) => (
+
+        <TouchableOpacity style={[styles.paymentButton, paymentMethod === item && styles.selectedPaymentButton, {backgroundColor: colors.card}]} onPress={() => setPaymentMethod(item)}>
+          <Ionicons name={item ==='Credit Card' ? 'card' :
+              item ==='Apple Pay' ? 'logo-apple' : 'logo-google'
+             }
+             size={20}
+             color={paymentMethod === item ? colors.primary : colors.textSecondary}/>
+            <Text style={[styles.paymentText, {color:paymentMethod === item ? colors.primary : colors.text}]}>{item}</Text>
+        </TouchableOpacity>
+      )}
+      />
+      </View>
+    </View>
+
+
+{/* Confirm Button */}
   <TouchableOpacity style={styles.confirmButton} onPress={onConfirmBooking}>
-    <Text style = {styles.confirmText}>Confirm Booking</Text>
-  </TouchableOpacity>
-    
-</View>
 
+    {/* <LinearGradient colors={['#6345E2', '#88D3CE']} */}
+    <LinearGradient colors={['red', 'blue']}
+    style={styles.gradient} start = {{x:0, y:0}} end = {{x:1, y:1}}>
+    
+    <Text style = {styles.confirmText}>Confirm Booking</Text>
+    {/* <Ionicons name ="arrow-forward" size ={20} colors="white"/> */}
+    </LinearGradient>
+  </TouchableOpacity>
+  </View>
+</ScrollView>
   );
 }
+
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
     padding:20,
-  },
-  title: {
-    fontSize: 24,
-    fontWeight:'bold',
-    textAlign: 'center',
-    marginBottom: 80,
-    top: 60
-  },
-  label: {
-    fontSize:16,
-    fontWeight: 'bold',
-    marginTop:10,
+    paddingTop: 70,
+    
   },
 
+  header:{
+    marginBottom:30,
+    alignItems: 'center'
+  },
+
+  title: {
+    fontSize: 24,
+    fontWeight:'800',
+    marginBottom: 8,
+  },
+
+  subtitle:{
+    fontSize: 16,
+    textAlign: 'center',
+    maxWidth: '80%'
+  },
+
+  section:{
+    marginBottom: 25,
+    
+  },
+
+  sectionTitle:{
+    fontSize:18,
+    fontWeight: '600',
+    marginBottom:15
+    
+  },
+
+  flatListContainer: {
+    height: 70,
+
+  },
   serviceButton: {
-    padding:10,
-    margin: 5,
-    backgroundColor: '#EC9706',
-    borderRadius: 5
+    alignItems: 'center',
+    borderRadius:10,
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    marginRight: 10,
+    borderRadius: 12,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: {width: 0, height: 2},
+    shadowOpacity:0.1,
+    shadowRadius: 4,
+    elevation: 2,
+
   },
 
   selectedButton: {
-    backgroundColor: 'blue'
+    borderWidth: 2,
+  },
+
+  serviceText:{
+    marginLeft: 8,
+    fontWeight: '500',
+    
   },
   
   dateButton: {
     flexDirection:'row',
     alignItems: 'center',
-    padding: 10,
-    marginVertical: 5,
-    borderRadius: 5
+    padding: 16,
+    borderRadius: 12,
+    justifyContent: 'space-between',
+    
   },
 
-  minderTitle: {
-    fontSize: 15,
-    fontWeight: 'bold'
+  dateText:{
+    flex: 1,
+    marginLeft: 15,
+    fontSize: 16
   },
 
   minderButton: {
-    padding: 10,
-    backgroundColor: 'white',
-    marginVertical: 5,
-    borderRadius: 5,
-    borderWidth: 3,
+    padding: 16,
+    borderRadius: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     borderColor: '#A855F7'
   },
 
-  modalContent: {
-    padding: 20,
-    backgroundColor: 'orange',
-    flex: 1,
-  },
-  minderItem: {
-    padding: 10,
-    fontSize: 16,
-    borderBottomWidth:3
-  },
-  confirmButton:{
-    padding:15,
-    backgroundColor: 'blue',
-    marginTop: 20,
-    alignItems: 'center',
-    borderRadius: 5,
+  minderSelected:{
+    flexDirection: 'row',
+    alignItems: 'center'
   },
 
-  confirmText: {
+  avatar:{
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    justifyContent: 'center',
+    marginRight:12
+
+  },
+
+  avatarText: {
     color: 'white',
     fontWeight: 'bold'
   },
 
-  userinput: {
-    borderWidth: 1,
-    borderColor:'green',
-    padding: 10,
-    marginVertical: 5,
-    borderRadius: 5
+  minderName:{
+    fontSize: 16,
+    fontWeight: '500'
   },
 
-  flatListContainer: {
-    height: 50,
-    justifyContent: 'center',
+  minderPlaceholder: {
+    fontSize: 16
+  },
+
+  inputContainer:{
+    flexDirection: 'row',
+    alignItems: 'center', 
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 12,
+    marginBottom: 12
+  },
+
+  input:{
+    flex: 1,
+    marginLeft: 12,
+    fontSize: 16,
+    
+  },
+
+  paymentButton:{
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center', 
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 12,
+    marginRight: 10,
+    
+  },
+
+  selectedPaymentButton: {
+    borderWidth: 2
+  },
+
+  confirmButton:{
+    borderRadius: 12,
+    marginTop: 20,
+    marginBottom: 40,
     overflow: 'hidden'
-  }
-})
+  },
+
+  gradient:{
+    padding: 18,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center' 
+  },
+
+  confirmText:{
+    color: 'white',
+    fontWeight: 'bold',
+    fontSize: 18,
+    marginRight: 10
+  },
+  f_arrow:{
+    marginRight: 360
+  },
+
+});
