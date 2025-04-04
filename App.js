@@ -69,6 +69,8 @@ function App() {
             <Stack.Screen name = "MindersEditPage" component={MindersEditPage}/>
             <Stack.Screen name = "ViewPayment" component={ViewPayment}/>
             <Stack.Screen name = "ReadReviews" component={ReadReviews}/>
+            <Stack.Screen name="RateReview" component={RateReviewScreen} />
+            <Stack.Screen name="BookMinder" component={BookMinderScreen} />
       </Stack.Navigator>
       </NavigationContainer>
       </ThemeProvider>
