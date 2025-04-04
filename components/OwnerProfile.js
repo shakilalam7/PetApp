@@ -11,132 +11,152 @@ import {
   Modal,
   FlatList,
 } from "react-native"
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { useNavigation } from "@react-navigation/native"
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs"
 import { Ionicons } from "@expo/vector-icons"
-import { GestureHandlerRootView,Switch, TextInput } from "react-native-gesture-handler"
+import { GestureHandlerRootView, Switch, TextInput } from "react-native-gesture-handler"
 import { useTheme } from "./ThemeContent"
 import { Appearance } from "react-native" // Import Appearance
 import { useAuth } from "./AuthContext"
-import { useEffect } from "react"
 
 const Tab = createBottomTabNavigator()
 
 function HomeScreen() {
-  const { isDarkmode, toggleTheme } = useTheme()
+  const { isDarkmode } = useTheme()
   const navigation = useNavigation()
 
   return (
     <ScrollView style={[styles.scrollContainer, isDarkmode && styles.darkmodeContainer]}>
       {/* pet section */}
       <View style={[styles.container, isDarkmode && styles.darkmodeContainer]}>
-        <View style={styles.cardContainer}>
-          <Text style={[styles.petzoneText, isDarkmode && styles.darkText]}>My Pets</Text>
+        <View style={[styles.cardContainer, isDarkmode && styles.darkCardContainer]}>
+          <Text style={[styles.petzoneText, isDarkmode && styles.darkTextHeader]}>My Pets</Text>
 
           {/* Pet Card */}
           <View style={styles.images}>
             <View style={styles.petRow}>
-              <TouchableOpacity onPress={() => navigation.navigate('PetDetails', {petName: 'Simba', petImage: require('../assets/image/cute_dog.png')})} 
-                style = {styles.viewPetProfile}>
+              <TouchableOpacity
+                onPress={() =>
+                  navigation.navigate("PetDetails", {
+                    petName: "Simba",
+                    petImage: require("../assets/image/cute_dog.png"),
+                  })
+                }
+                style={styles.viewPetProfile}
+              >
                 <View style={styles.petItem}>
-                    <Image style = {styles.cardsImage}
-                    source = {require('../assets/image/cute_dog.png')}/>
-                    <Text style = {styles.cardText}> Simba</Text>
+                  <Image style={styles.cardsImage} source={require("../assets/image/cute_dog.png")} />
+                  <Text style={[styles.cardText, isDarkmode && styles.darkText]}> Simba</Text>
                 </View>
-                </TouchableOpacity>
+              </TouchableOpacity>
 
-              <TouchableOpacity onPress={() => navigation.navigate('PetDetails', {petName: 'Marco', petImage: require('../assets/image/cute_dog.png')})} 
-                style = {styles.viewPetProfile}>
+              <TouchableOpacity
+                onPress={() =>
+                  navigation.navigate("PetDetails", {
+                    petName: "Marco",
+                    petImage: require("../assets/image/cute_dog.png"),
+                  })
+                }
+                style={styles.viewPetProfile}
+              >
                 <View style={styles.petItem}>
-                    <Image style = {styles.cardsImage}
-                    source = {require('../assets/image/cute_dog.png')}/>
-                    <Text style = {styles.cardText}> Marco</Text>
+                  <Image style={styles.cardsImage} source={require("../assets/image/cute_dog.png")} />
+                  <Text style={[styles.cardText, isDarkmode && styles.darkText]}> Marco</Text>
                 </View>
-                </TouchableOpacity>
+              </TouchableOpacity>
             </View>
 
-                <View style={styles.petRow}>
-                <TouchableOpacity onPress={() => navigation.navigate('PetDetails', {petName: 'Bolt', petImage: require('../assets/image/cute_dog.png')})} 
-                style = {styles.viewPetProfile}>
+            <View style={styles.petRow}>
+              <TouchableOpacity
+                onPress={() =>
+                  navigation.navigate("PetDetails", {
+                    petName: "Bolt",
+                    petImage: require("../assets/image/cute_dog.png"),
+                  })
+                }
+                style={styles.viewPetProfile}
+              >
                 <View style={styles.petItem}>
-                    <Image style = {styles.cardsImage}
-                    source = {require('../assets/image/cute_dog.png')}/>
-                    <Text style = {styles.cardText}> Bolt</Text>
+                  <Image style={styles.cardsImage} source={require("../assets/image/cute_dog.png")} />
+                  <Text style={[styles.cardText, isDarkmode && styles.darkText]}> Bolt</Text>
                 </View>
-                </TouchableOpacity>
-    
-                <TouchableOpacity onPress={() => navigation.navigate('AddPet', {petName: 'Marco', petImage: require('../assets/image/cute_dog.png')})} 
-                style = {styles.viewPetProfile}>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                onPress={() =>
+                  navigation.navigate("AddPet", { petName: "Marco", petImage: require("../assets/image/cute_dog.png") })
+                }
+                style={styles.viewPetProfile}
+              >
                 <View style={styles.petItem}>
-                    <Image style = {styles.cardsImage}
-                    source = {require('../assets/image/plus-sign-vector-icon-removebg-preview.png')}/>
-                    <Text style = {styles.cardText}> Add more</Text>
+                  <Image
+                    style={styles.cardsImage}
+                    source={require("../assets/image/plus-sign-vector-icon-removebg-preview.png")}
+                  />
+                  <Text style={[styles.cardText, isDarkmode && styles.darkText]}> Add more</Text>
                 </View>
-                </TouchableOpacity>
+              </TouchableOpacity>
             </View>
           </View>
         </View>
 
-        <View style={styles.bookingContainer}>
-          <Text style={styles.mybookingText}>My Bookings</Text>
+        <View style={[styles.bookingContainer, isDarkmode && styles.darkCardContainer]}>
+          <Text style={[styles.mybookingText, isDarkmode && styles.darkTextHeader]}>My Bookings</Text>
 
-          <View style={styles.bookingCard}>
-            <Text style={styles.bookingDate}>Date </Text>
-            <Text style={styles.bookingDetail}>Simba: Time </Text>
+          <View style={[styles.bookingCard, isDarkmode && styles.darkBookingCard]}>
+            <Text style={[styles.bookingDate, isDarkmode && styles.darkText]}>Date </Text>
+            <Text style={[styles.bookingDetail, isDarkmode && styles.darkText]}>Simba: Time </Text>
           </View>
 
-          <View style={styles.bookingCard}>
-            <Text style={styles.bookingDate}>Date </Text>
-            <Text style={styles.bookingDetail}>Marco: Time </Text>
+          <View style={[styles.bookingCard, isDarkmode && styles.darkBookingCard]}>
+            <Text style={[styles.bookingDate, isDarkmode && styles.darkText]}>Date </Text>
+            <Text style={[styles.bookingDetail, isDarkmode && styles.darkText]}>Marco: Time </Text>
           </View>
 
-          <View style={styles.bookingCard}>
-            <Text style={styles.bookingDate}>Date </Text>
-            <Text style={styles.bookingDetail}>Marco: Time </Text>
+          <View style={[styles.bookingCard, isDarkmode && styles.darkBookingCard]}>
+            <Text style={[styles.bookingDate, isDarkmode && styles.darkText]}>Date </Text>
+            <Text style={[styles.bookingDetail, isDarkmode && styles.darkText]}>Marco: Time </Text>
           </View>
 
-          <View style={styles.bookingCard}>
-            <Text style={styles.bookingDate}>Date </Text>
-            <Text style={styles.bookingDetail}>Bolt: Time </Text>
+          <View style={[styles.bookingCard, isDarkmode && styles.darkBookingCard]}>
+            <Text style={[styles.bookingDate, isDarkmode && styles.darkText]}>Date </Text>
+            <Text style={[styles.bookingDetail, isDarkmode && styles.darkText]}>Bolt: Time </Text>
           </View>
 
-          <TouchableOpacity onPress= {() => navigation.navigate('BookingScreen')}>
-          <View style={styles.bookingCard}>
-            <Text style={styles.bookingDate}>Add Bookings </Text>
-          </View>
+          <TouchableOpacity onPress={() => navigation.navigate("BookingScreen")}>
+            <View style={[styles.bookingCard, isDarkmode && styles.darkBookingCard]}>
+              <Text style={[styles.bookingDate, isDarkmode && styles.darkText]}>Add Bookings </Text>
+            </View>
           </TouchableOpacity>
-
-
         </View>
-        <View></View>
       </View>
     </ScrollView>
   )
 }
 
-// function for the search
+
 function Search() {
   const [searchText, setSearchText] = useState("")
   const navigation = useNavigation()
-  const { isDarkmode, toggleTheme } = useTheme()
-  // const filteredItems = items.filter(item => item.ti)
+  const { isDarkmode } = useTheme()
 
   return (
     <GestureHandlerRootView>
       <View style={[styles.Search_container, isDarkmode && styles.darkmodeContainer]}>
-        <View style={styles.searchBarContainer}>
-          <Ionicons name="search" size={20} color="gray" style={styles.searchIcon} />
+        <View style={[styles.searchBarContainer, isDarkmode && styles.darkSearchBarContainer]}>
+          <Ionicons name="search" size={20} color={isDarkmode ? "white" : "gray"} style={styles.searchIcon} />
           <TextInput
-            style={styles.searchBar}
+            style={[styles.searchBar, isDarkmode && styles.darkText]}
             placeholder="Search for pets, minders....."
+            placeholderTextColor={isDarkmode ? "#aaa" : "gray"}
             value={searchText}
-            onChangeText={(texts) => setSearchText([texts, isDarkmode && styles.darkText])}
-          ></TextInput>
+            onChangeText={(texts) => setSearchText(texts)}
+          />
         </View>
 
         <View style={styles.browseContainer}>
-          <Text style={styles.browseText}>Browse</Text>
+          <Text style={[styles.browseText, isDarkmode && styles.darkText]}>Browse</Text>
           <TouchableOpacity style={styles.arrowContainer}>
             <View style={styles.f_arrow}>
               <Ionicons name="chevron-forward" size={18} color="black" />
@@ -146,74 +166,68 @@ function Search() {
 
         {/* search cards*/}
         <ScrollView contentContainerStyle={styles.cardsContainer}>
-          <TouchableOpacity style={styles.searchCard} onPress={() => navigation.navigate("AvailableMinders")}>
+          <TouchableOpacity
+            style={[styles.searchCard, isDarkmode && styles.darkSearchCard]}
+            onPress={() => navigation.navigate("AvailableMinders")}
+          >
             <Image style={styles.cardImage} source={require("../assets/image/cute_dog.png")} />
-            <Text style={styles.cardTitle}> Available Minders</Text>
+            <Text style={[styles.cardTitle, isDarkmode && styles.darkText]}>Available Minders</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.searchCard}>
+          <TouchableOpacity style={[styles.searchCard, isDarkmode && styles.darkSearchCard]}>
             <Image style={styles.cardImage} source={require("../assets/image/cute_dog.png")} />
-            <Text style={styles.cardTitle}> Message</Text>
+            <Text style={[styles.cardTitle, isDarkmode && styles.darkText]}>Message</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.searchCard}>
+          <TouchableOpacity style={[styles.searchCard, isDarkmode && styles.darkSearchCard]}>
             <Image style={styles.cardImage} source={require("../assets/image/cute_dog.png")} />
-            <Text style={styles.cardTitle}> Vet Check</Text>
+            <Text style={[styles.cardTitle, isDarkmode && styles.darkText]}>Vet Check</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.searchCard}>
+          <TouchableOpacity style={[styles.searchCard, isDarkmode && styles.darkSearchCard]}>
             <Image style={styles.cardImage} source={require("../assets/image/cute_dog.png")} />
-            <Text style={styles.cardTitle}> Review</Text>
+            <Text style={[styles.cardTitle, isDarkmode && styles.darkText]}>Review</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.searchCard}>
+          <TouchableOpacity style={[styles.searchCard, isDarkmode && styles.darkSearchCard]}>
             <Image style={styles.cardImage} source={require("../assets/image/cute_dog.png")} />
-            <Text style={styles.cardTitle}> Share Details</Text>
+            <Text style={[styles.cardTitle, isDarkmode && styles.darkText]}>Share Details</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.searchCard}>
+          <TouchableOpacity style={[styles.searchCard, isDarkmode && styles.darkSearchCard]}>
             <Image style={styles.cardImage} source={require("../assets/image/cute_dog.png")} />
-            <Text style={styles.cardTitle}> Review</Text>
+            <Text style={[styles.cardTitle, isDarkmode && styles.darkText]}>Review</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.searchCard}>
+          <TouchableOpacity style={[styles.searchCard, isDarkmode && styles.darkSearchCard]}>
             <Image style={styles.cardImage} source={require("../assets/image/cute_dog.png")} />
-            <Text style={styles.cardTitle}> Review</Text>
+            <Text style={[styles.cardTitle, isDarkmode && styles.darkText]}>Review</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.searchCard}>
+          <TouchableOpacity style={[styles.searchCard, isDarkmode && styles.darkSearchCard]}>
             <Image style={styles.cardImage} source={require("../assets/image/cute_dog.png")} />
-            <Text style={styles.cardTitle}> Review</Text>
+            <Text style={[styles.cardTitle, isDarkmode && styles.darkText]}>Review</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.searchCard}>
+          <TouchableOpacity style={[styles.searchCard, isDarkmode && styles.darkSearchCard]}>
             <Image style={styles.cardImage} source={require("../assets/image/cute_dog.png")} />
-            <Text style={styles.cardTitle}> Review</Text>
+            <Text style={[styles.cardTitle, isDarkmode && styles.darkText]}>Review</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.searchCard}>
+          <TouchableOpacity style={[styles.searchCard, isDarkmode && styles.darkSearchCard]}>
             <Image style={styles.cardImage} source={require("../assets/image/cute_dog.png")} />
-            <Text style={styles.cardTitle}> Review</Text>
+            <Text style={[styles.cardTitle, isDarkmode && styles.darkText]}>Review</Text>
           </TouchableOpacity>
         </ScrollView>
       </View>
-
-      <View></View>
-
-      {/* display the text */}
-      {/* <Text style = {styles.searchtabText}>{searchText}</Text> */}
     </GestureHandlerRootView>
   )
 }
 
-// section for messageChats
 function Message() {
-  // const [messages, setMessages] = useState([""])
-  // const [inputText, setInputTect] = useState("");
-  // const [recipient, setRecipient,] = useState([]);
-  // const [modalVisible, setModalVisible] = useState(false)
-  const navigation = useNavigation();
-  const [searchText, setSearchText] = useState("");
+  const navigation = useNavigation()
+  const [searchText, setSearchText] = useState("")
+  const { isDarkmode } = useTheme()
 
   const messageData = [
     {
@@ -221,7 +235,7 @@ function Message() {
       name: "Nissa",
       message: "Hey! How are you?",
       time: "1:20PM",
-      avatar: require ("../assets/image/dog.jpg"),
+      avatar: require("../assets/image/dog.jpg"),
     },
 
     {
@@ -229,7 +243,7 @@ function Message() {
       name: "Laptop",
       message: "Hey! Can i cancel my the Appointment",
       time: "2:30PM",
-      avatar: require ("../assets/image/minder.png"),
+      avatar: require("../assets/image/minder.png"),
     },
 
     {
@@ -237,61 +251,70 @@ function Message() {
       name: "Lina",
       message: "Hey! Are you still coming to pick up the Dog",
       time: "12:00PM",
-      avatar: require ("../assets/image/images.jpeg"),
+      avatar: require("../assets/image/images.jpeg"),
     },
     {
       id: "4",
       name: "Ellen",
       message: "Hey! Thank you",
       time: "11:00AM",
-      avatar: require ("../assets/image/cute_dog.png"),
+      avatar: require("../assets/image/cute_dog.png"),
     },
   ]
 
 
+  const filteredMessage = messageData.filter(
+    (item) =>
+      item.name.toLowerCase().includes(searchText.toLowerCase()) ||
+      item.name.toLowerCase().includes(searchText.toLowerCase()),
+  )
 
-  //filter the message based on the text
-  const filteredMessage = messageData.filter((item) =>
-    item.name.toLowerCase().includes(searchText.toLowerCase()) ||
-    item.name.toLowerCase().includes(searchText.toLowerCase()) );
-
-  const renderMessageItem = ({item}) => (
-  <TouchableOpacity style={styles.messageItem} onPress={() => navigation.navigate("Chat", {name: item.name, avatar: item.avatar})}>
-
-<Image source={item.avatar} style = {styles.avatar} />
-<View style={styles.messageContent}>
-  <Text style={styles.name}>{item.name}</Text>
-  <Text style={styles.message}>{item.message}</Text>
-</View>
-  <Text style={styles.time}>{item.time}</Text>
-  </TouchableOpacity>
-  );
+  const renderMessageItem = ({ item }) => (
+    <TouchableOpacity
+      style={[styles.messageItem, isDarkmode && styles.darkMessageItem]}
+      onPress={() => navigation.navigate("Chat", { name: item.name, avatar: item.avatar })}
+    >
+      <Image source={item.avatar} style={styles.avatar} />
+      <View style={styles.messageContent}>
+        <Text style={[styles.name, isDarkmode && styles.darkText]}>{item.name}</Text>
+        <Text style={[styles.message, isDarkmode && styles.darkMessageText]}>{item.message}</Text>
+      </View>
+      <Text style={[styles.time, isDarkmode && styles.darkMessageText]}>{item.time}</Text>
+    </TouchableOpacity>
+  )
 
   return (
-    <View style={styles.messageContainer}>
+    <View style={[styles.messageContainer, isDarkmode && styles.darkmodeContainer]}>
       {/* search bar */}
-
-      <View style={styles.searchBarContainers}>
-        <Ionicons name="search" size={20} color="gray" style= {styles.searchIcons}/>
-        <TextInput style={styles.searchBar} placeholder="Search message..." value = {searchText} onChangeText={(texts) => setSearchText(texts)}/>
+      <View style={[styles.searchBarContainers, isDarkmode && styles.darkSearchBarContainer]}>
+        <Ionicons name="search" size={20} color={isDarkmode ? "white" : "gray"} style={styles.searchIcons} />
+        <TextInput
+          style={[styles.searchBar, isDarkmode && styles.darkText]}
+          placeholder="Search message..."
+          placeholderTextColor={isDarkmode ? "#aaa" : "gray"}
+          value={searchText}
+          onChangeText={(texts) => setSearchText(texts)}
+        />
       </View>
 
       {/* Message List */}
-
-      <FlatList data = {filteredMessage} keyExtractor={(item) => item.id}
-      renderItem={renderMessageItem} contentContainerStyle={styles.messageList}
-      showsVerticalScrollIndicator = {false} />
+      <FlatList
+        data={filteredMessage}
+        keyExtractor={(item) => item.id}
+        renderItem={renderMessageItem}
+        contentContainerStyle={styles.messageList}
+        showsVerticalScrollIndicator={false}
+      />
     </View>
-  );
-};
+  )
+}
 
-function User({}) {
-  // const {firstName, lastName, phoneNumber, address} = route.params || {};
+function User() {
   const navigation = useNavigation()
-  const { isDarkmode, toggleTheme } = useTheme()
-  const [modalVisible, setModalVisible] = useState(false);
-  const [IsLiveGPSOn, setIsLiveGPSOn] = useState(false);
-  const toggleSwitch = () => setIsLiveGPSOn(previousState => !previousState);
+  const { isDarkmode } = useTheme()
+  const [modalVisible, setModalVisible] = useState(false)
+  const [IsLiveGPSOn, setIsLiveGPSOn] = useState(false)
+  const toggleSwitch = () => setIsLiveGPSOn((previousState) => !previousState)
   const [selectedCurrency, setSelectedCurrency] = useState({
     symbol: "💲",
     name: "Currency",
@@ -310,103 +333,109 @@ function User({}) {
   }
 
   return (
-    <ScrollView contentContainerStyle = {styles.cardsContainer}>
-    <GestureHandlerRootView>
-    <View style={[styles.userContainer, isDarkmode && styles.darkmodeContainer]}>
-      {/* add a profile image */}
-      <Image source={require("../assets/image/cute_cartoon.jpg")} style={styles.profileImage} />
+    <ScrollView contentContainerStyle={styles.cardsContainer}>
+      <GestureHandlerRootView>
+        <View style={[styles.userContainer, isDarkmode && styles.darkmodeContainer]}>
+          {/* add a profile image */}
+          <Image source={require("../assets/image/cute_cartoon.jpg")} style={styles.profileImage} />
 
-      {/* display the updated fields */}
-      {/* <Text style = {[styles.usernameContainer, isDarkmode && styles.darkText]}>
-            {firstName ? `${firstName} ${lastName}` : 'No name provided'}
-            </Text> */}
+          {/* Edit profile button */}
+          <TouchableOpacity onPress={() => navigation.push("EditProfile")} style={styles.editbutton}>
+            <Text style={styles.editText}>Edit Profile</Text>
+          </TouchableOpacity>
 
-      {/* add a username and bio */}
-      {/* <Text style = {[styles.username, isDarkmode && styles.darkText]}>Cat Mom</Text>
-                <Text style = {[styles.bio, isDarkmode && styles.darkText]}>I am a dog and a cat Mom 🐕🐈</Text> */}
+          <View style={styles.section}>
+            <Text style={[styles.sectionTitle, isDarkmode && styles.darkText]}>Booking Preferences</Text>
 
-      <TouchableOpacity onPress={() => navigation.push("EditProfile")} style={styles.editbutton}>
-        <Text style={styles.editText}>Edit Profile</Text>
-      </TouchableOpacity>
-
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Booking Preferences</Text>
-        <TouchableOpacity style={styles.userOptions}>
-          <Ionicons name="wallet-outline" size={24} color={isDarkmode}></Ionicons>
-          <Text style={[styles.optionText, isDarkmode && styles.darkText]}>Payment Methods</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity style={styles.userOptions} onPress={() => setModalVisible(true)}>
-          <Ionicons name="cash-outline" size={24} color={isDarkmode}></Ionicons>
-          <Text style={[styles.optionText, isDarkmode && styles.darkText]}>Currency</Text>
-          <Text style={[styles.symbolOption, isDarkmode && styles.darkText]}>{selectedCurrency.symbol}</Text>
-        </TouchableOpacity>
-
-        <Modal
-          visible={modalVisible}
-          animationType="slide"
-          transparent={true}
-          onRequestClose={() => setModalVisible(false)}
-        >
-          <View style={styles.modalOver}>
-            <View style={styles.modalContainer}>
-              <Text style={styles.modalTitle}> Select Currency</Text>
-
-              <FlatList
-                data={currencies}
-                keyExtractor={(item) => item.name}
-                renderItem={({ item }) => (
-                  <TouchableOpacity style={styles.currencyItem} onPress={() => handleSelectedCurrency(item)}>
-                    <Text style={styles.currencyText}>
-                      {item.symbol} {item.name}
-                    </Text>
-                  </TouchableOpacity>
-                )}
-              />
-              <TouchableOpacity style={styles.closeButton} onPress={() => setModalVisible(false)}>
-                <Text style={styles.closeButtonText}>Close</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </Modal>
-      </View>
-
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Contact Preferences</Text>
-        <TouchableOpacity style={styles.userOptions}>
-          <Ionicons name="mail-outline" size={24} color={isDarkmode}></Ionicons>
-          <Text style={[styles.optionText, isDarkmode && styles.darkText]}>Marketing Preferences</Text>
-        </TouchableOpacity>
-      </View>
-
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Preferences</Text>
-        <TouchableOpacity style={styles.userOptions}>
-          <Ionicons name="alarm-outline" size={24} color={isDarkmode}></Ionicons>
-          <Text style={[styles.optionText, isDarkmode && styles.darkText]}>Reminder</Text>
-        </TouchableOpacity>
-        
-        <TouchableOpacity style = {styles.userOptions}>
-            <Ionicons name = "location-outline" size= {24} color = {isDarkmode}></Ionicons>
-              <Text style = {[styles.optionText,isDarkmode && styles.darkText]}>Live GPS</Text>
-                <View style = {styles.toggleOption}><Switch value = {IsLiveGPSOn} onValueChange={toggleSwitch} trackColor={{false: "#ccc", true: "#A855F7"}} thumbColor={IsLiveGPSOn ? "#fff" : "#666"}/></View>
+            <TouchableOpacity style={[styles.userOptions, isDarkmode && styles.darkUserOptions]}>
+              <Ionicons name="wallet-outline" size={24} color={isDarkmode ? "white" : "black"} />
+              <Text style={[styles.optionText, isDarkmode && styles.darkText]}>Payment Methods</Text>
             </TouchableOpacity>
-            </View>
 
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>More</Text>
-        <TouchableOpacity style={styles.userOptions}>
-          <Ionicons name="help-circle-outline" size={24} color={isDarkmode}></Ionicons>
-          <Text style={[styles.optionText, isDarkmode && styles.darkText]}>FAQ</Text>
-        </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.userOptions, isDarkmode && styles.darkUserOptions]}
+              onPress={() => setModalVisible(true)}
+            >
+              <Ionicons name="cash-outline" size={24} color={isDarkmode ? "white" : "black"} />
+              <Text style={[styles.optionText, isDarkmode && styles.darkText]}>Currency</Text>
+              <Text style={[styles.symbolOption, isDarkmode && styles.darkText]}>{selectedCurrency.symbol}</Text>
+            </TouchableOpacity>
 
-        <TouchableOpacity style={styles.userOptions}>
-          <Ionicons name="book-outline" size={24} color={isDarkmode}></Ionicons>
-          <Text style={[styles.optionText, isDarkmode && styles.darkText]}>History</Text>
-        </TouchableOpacity>
-      </View>
-    </View>
-    </GestureHandlerRootView>
+            <Modal
+              visible={modalVisible}
+              animationType="slide"
+              transparent={true}
+              onRequestClose={() => setModalVisible(false)}
+            >
+              <View style={styles.modalOver}>
+                <View style={[styles.modalContainer, isDarkmode && styles.darkModalContainer]}>
+                  <Text style={[styles.modalTitle, isDarkmode && styles.darkText]}>Select Currency</Text>
+
+                  <FlatList
+                    data={currencies}
+                    keyExtractor={(item) => item.name}
+                    renderItem={({ item }) => (
+                      <TouchableOpacity
+                        style={[styles.currencyItem, isDarkmode && styles.darkCurrencyItem]}
+                        onPress={() => handleSelectedCurrency(item)}
+                      >
+                        <Text style={[styles.currencyText, isDarkmode && styles.darkText]}>
+                          {item.symbol} {item.name}
+                        </Text>
+                      </TouchableOpacity>
+                    )}
+                  />
+                  <TouchableOpacity style={styles.closeButton} onPress={() => setModalVisible(false)}>
+                    <Text style={styles.closeButtonText}>Close</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            </Modal>
+          </View>
+
+          <View style={styles.section}>
+            <Text style={[styles.sectionTitle, isDarkmode && styles.darkText]}>Contact Preferences</Text>
+            <TouchableOpacity style={[styles.userOptions, isDarkmode && styles.darkUserOptions]}>
+              <Ionicons name="mail-outline" size={24} color={isDarkmode ? "white" : "black"} />
+              <Text style={[styles.optionText, isDarkmode && styles.darkText]}>Marketing Preferences</Text>
+            </TouchableOpacity>
+          </View>
+
+          <View style={styles.section}>
+            <Text style={[styles.sectionTitle, isDarkmode && styles.darkText]}>Preferences</Text>
+            <TouchableOpacity style={[styles.userOptions, isDarkmode && styles.darkUserOptions]}>
+              <Ionicons name="alarm-outline" size={24} color={isDarkmode ? "white" : "black"} />
+              <Text style={[styles.optionText, isDarkmode && styles.darkText]}>Reminder</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity style={[styles.userOptions, isDarkmode && styles.darkUserOptions]}>
+              <Ionicons name="location-outline" size={24} color={isDarkmode ? "white" : "black"} />
+              <Text style={[styles.optionText, isDarkmode && styles.darkText]}>Live GPS</Text>
+              <View style={styles.toggleOption}>
+                <Switch
+                  value={IsLiveGPSOn}
+                  onValueChange={toggleSwitch}
+                  trackColor={{ false: "#ccc", true: "#A855F7" }}
+                  thumbColor={IsLiveGPSOn ? "#fff" : "#666"}
+                />
+              </View>
+            </TouchableOpacity>
+          </View>
+
+          <View style={styles.section}>
+            <Text style={[styles.sectionTitle, isDarkmode && styles.darkText]}>More</Text>
+            <TouchableOpacity style={[styles.userOptions, isDarkmode && styles.darkUserOptions]}>
+              <Ionicons name="help-circle-outline" size={24} color={isDarkmode ? "white" : "black"} />
+              <Text style={[styles.optionText, isDarkmode && styles.darkText]}>FAQ</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity style={[styles.userOptions, isDarkmode && styles.darkUserOptions]}>
+              <Ionicons name="book-outline" size={24} color={isDarkmode ? "white" : "black"} />
+              <Text style={[styles.optionText, isDarkmode && styles.darkText]}>History</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </GestureHandlerRootView>
     </ScrollView>
   )
 }
@@ -421,84 +450,80 @@ function Settings() {
     setNotificationOn(!notificationsOn)
   }
 
-  // const handlesignOut = () => {
-  //   // Sign out the user from Firebase Auth
-  //   if (signOut) {
-  //     signOut()
-  //   }
-  //   // Navigate to the Login screen and reset navigation stack
-  //   navigation.replace("Login")
-  // }
-
-  const handlesignOut =  async () => {
+  const handlesignOut = async () => {
     try {
-    // Sign out the user from Firebase Auth
-    if (signOut) {
-      await signOut()
+      if (signOut) {
+        await signOut()
+      }
+      navigation.replace("Login")
+    } catch (error) {
+      console.error("Error signing out: ", error)
     }
-    // Navigate to the Login screen and reset navigation stack
-    navigation.replace("Login")
   }
-  catch(error){
-    console.error("Error signing out: ", error)
-  }
-}
 
   const handleAppearance = () => {
     toggleTheme()
   }
+
   return (
     <View style={[styles.settingsContainer, isDarkmode && styles.darkmodeContainer]}>
       <Text style={[styles.settingsHeader, isDarkmode && styles.darkTextHeader]}>Settings</Text>
 
-      <TouchableOpacity style={styles.settingsOptions} onPress={toggleNotifications}>
+      <TouchableOpacity
+        style={[styles.settingsOptions, isDarkmode && styles.darkSettingsOptions]}
+        onPress={toggleNotifications}
+      >
         <Ionicons
           name={notificationsOn ? "notifications" : "notifications-off"}
           size={24}
-          color={notificationsOn ? "black" : "black"}
-        ></Ionicons>
+          color={isDarkmode ? "white" : "black"}
+        />
         <Text style={[styles.optionText, isDarkmode && styles.darkText]}>Notification</Text>
       </TouchableOpacity>
 
-      <TouchableOpacity style={styles.settingsOptions} onPress={handleAppearance}>
-        <Ionicons name={isDarkmode ? "sunny" : "moon"} size={24}></Ionicons>
+      <TouchableOpacity
+        style={[styles.settingsOptions, isDarkmode && styles.darkSettingsOptions]}
+        onPress={handleAppearance}
+      >
+        <Ionicons name={isDarkmode ? "sunny" : "moon"} size={24} color={isDarkmode ? "white" : "black"} />
         <Text style={[styles.optionText, isDarkmode && styles.darkText]}>Appearance</Text>
       </TouchableOpacity>
 
-      <TouchableOpacity style={styles.settingsOptions}>
-        <Ionicons name="chatbubble-ellipses-outline" size={24} color={isDarkmode}></Ionicons>
+      <TouchableOpacity style={[styles.settingsOptions, isDarkmode && styles.darkSettingsOptions]}>
+        <Ionicons name="chatbubble-ellipses-outline" size={24} color={isDarkmode ? "white" : "black"} />
         <Text style={[styles.optionText, isDarkmode && styles.darkText]}>Feedback</Text>
       </TouchableOpacity>
 
-      <TouchableOpacity style={styles.settingsOptions}>
-        <Ionicons name="alarm-outline" size={24} color={isDarkmode}></Ionicons>
+      <TouchableOpacity style={[styles.settingsOptions, isDarkmode && styles.darkSettingsOptions]}>
+        <Ionicons name="alarm-outline" size={24} color={isDarkmode ? "white" : "black"} />
         <Text style={[styles.optionText, isDarkmode && styles.darkText]}>Reminder</Text>
       </TouchableOpacity>
 
-      <TouchableOpacity style={styles.settingsOptions}>
-        <Ionicons name="lock-closed-outline" size={24} color={isDarkmode}></Ionicons>
+      <TouchableOpacity style={[styles.settingsOptions, isDarkmode && styles.darkSettingsOptions]}>
+        <Ionicons name="lock-closed-outline" size={24} color={isDarkmode ? "white" : "black"} />
         <Text style={[styles.optionText, isDarkmode && styles.darkText]}>Privacy & Security</Text>
       </TouchableOpacity>
 
-      <TouchableOpacity style={styles.settingsOptions}>
-        <Ionicons name="wallet-outline" size={24} color={isDarkmode ? "white" : "black"}>
-          {" "}
-        </Ionicons>
+      <TouchableOpacity style={[styles.settingsOptions, isDarkmode && styles.darkSettingsOptions]}>
+        <Ionicons name="wallet-outline" size={24} color={isDarkmode ? "white" : "black"} />
         <Text style={[styles.optionText, isDarkmode && styles.darkText]}>My Subscription</Text>
       </TouchableOpacity>
 
-      <TouchableOpacity style={styles.settingsOptions}>
-        <Ionicons name="help-circle-outline" size={24} color={isDarkmode}></Ionicons>
+      <TouchableOpacity style={[styles.settingsOptions, isDarkmode && styles.darkSettingsOptions]}>
+        <Ionicons name="help-circle-outline" size={24} color={isDarkmode ? "white" : "black"} />
         <Text style={[styles.optionText, isDarkmode && styles.darkText]}>Help & Support</Text>
       </TouchableOpacity>
 
-      <TouchableOpacity style={styles.settingsOptions}>
-        <Ionicons name="cog-outline" size={24} color={isDarkmode}></Ionicons>
+      <TouchableOpacity style={[styles.settingsOptions, isDarkmode && styles.darkSettingsOptions]}>
+        <Ionicons name="cog-outline" size={24} color={isDarkmode ? "white" : "black"} />
         <Text style={[styles.optionText, isDarkmode && styles.darkText]}>System Settings</Text>
       </TouchableOpacity>
 
-      <TouchableOpacity style={[styles.settingsOptions, isDarkmode && styles.signOutText]} onPress={handlesignOut}>
-        <Ionicons name="log-out-outline" size={24} color="#E63946"></Ionicons>
+      <TouchableOpacity
+        style={[styles.settingsOptions, isDarkmode && styles.darkSettingsOptions]}
+        onPress={handlesignOut}
+      >
+        <Ionicons name="log-out-outline" size={24} color="#E63946" />
         <Text style={[styles.optionText, isDarkmode && styles.darkText]}>Sign Out</Text>
       </TouchableOpacity>
     </View>
@@ -511,6 +536,7 @@ export default function OwnerProfile() {
   const isDarkmode = colorScheme === "dark"
   const [colorSchemeState, setColorSchemeState] = useState(Appearance.getColorScheme())
   const { currentUser } = useAuth()
+  const { isDarkmode: contextDarkMode } = useTheme()
 
   useEffect(() => {
     if (!currentUser) {
@@ -539,35 +565,26 @@ export default function OwnerProfile() {
           return <Ionicons name={iconName} size={size} color={color} />
         },
 
-        // style for the buttom tab
-        tabBarActiveTintColor: isDarkmode ? "#EC9706" : "purple",
-        tabBarInactiveTintColor: isDarkmode ? "lightgrey" : "grey",
+
+        tabBarActiveTintColor: contextDarkMode ? "#EC9706" : "purple",
+        tabBarInactiveTintColor: contextDarkMode ? "lightgrey" : "grey",
         tabBarStyle: {
-          backgroundColour: isDarkmode ? "#1E1E1E" : "#EC9706",
+          backgroundColor: contextDarkMode ? "#1E1E1E" : "#fff",
           height: 60,
           paddingBottom: 5,
         },
 
-        // style for  the header
+
         headerStyle: {
-          backgroundColor: isDarkmode ? "#121212" : "white",
+          backgroundColor: contextDarkMode ? "#121212" : "white",
         },
         headerTitleStyle: {
           fontWeight: "bold",
           fontSize: 20,
-          color: isDarkmode ? "white" : "black",
+          color: contextDarkMode ? "white" : "black",
         },
 
-        // header
-        // headerLeft: () => (
-        //    <TouchableOpacity onPress={() => navigation.navigate("MinderProfile")}>
-        //     <Ionicons name="arrow-back" size={24} color={isDarkmode ? "white" : "black"} />
-        //   </TouchableOpacity>
-        // ),
-        
         headerRight: () => (
-          // <TouchableOpacity onPress={() => navigation.goBack()}>
-          // <TouchableOpacity onPress={() => navigation.navigate("MinderProfile")} >
           <TouchableOpacity>
             <Image style={styles.userImage} source={require("../assets/image/icon.png")} />
           </TouchableOpacity>
@@ -628,7 +645,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-around",
     marginBottom: 15,
-    // paddingHorizontal: 40,
   },
   petItem: {
     alignItems: "center",
@@ -690,6 +706,10 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
 
+  darkBookingCard: {
+    backgroundColor: "#B86E00",
+  },
+
   bookingDate: {
     fontWeight: "bold",
     fontSize: 16,
@@ -700,7 +720,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: "#666",
   },
-  //scroller container
+
   scrollContainer: {
     flex: 2,
   },
@@ -718,18 +738,23 @@ const styles = StyleSheet.create({
 
   searchBarContainer: {
     flexDirection: "row",
-    alignItems:'center',
+    alignItems: "center",
     backgroundColor: "#F8F5F2",
     padding: 1,
     borderRadius: 10,
     margin: -5,
     borderWidth: 1,
-    borderColor: 'gray'
+    borderColor: "gray",
+  },
+
+  darkSearchBarContainer: {
+    backgroundColor: "#333",
+    borderColor: "#555",
   },
 
   searchIcons: {
     marginRight: 10,
-    color: 'gray'
+    color: "gray",
   },
 
   searchtabText: {
@@ -776,6 +801,9 @@ const styles = StyleSheet.create({
     shadowRadius: 5,
     elevation: 3,
   },
+  darkSearchCard: {
+    backgroundColor: "#333",
+  },
   cardImage: {
     width: 60,
     height: 60,
@@ -816,14 +844,16 @@ const styles = StyleSheet.create({
     shadowRadius: 5,
     elevation: 3,
   },
+  darkSettingsOptions: {
+    backgroundColor: "#333",
+  },
   optionText: {
     fontSize: 16,
     marginLeft: 15,
     color: "#333",
   },
   signOutText: {
-    // backgroundColor: '#rgba(35, 33, 33, 0.4)'
-    backgroundColor: "#rgba(164, 162, 158, 0.4)",
+    backgroundColor: "rgba(164, 162, 158, 0.4)",
   },
 
   //darkmode
@@ -831,10 +861,13 @@ const styles = StyleSheet.create({
     backgroundColor: "#121212",
   },
   darkText: {
-    color: "black",
+    color: "white",
   },
   darkTextHeader: {
     color: "white",
+  },
+  darkCardContainer: {
+    backgroundColor: "rgba(60, 60, 60, 0.6)",
   },
 
   // css styling for user
@@ -883,6 +916,9 @@ const styles = StyleSheet.create({
     shadowRadius: 5,
     elevation: 3,
   },
+  darkUserOptions: {
+    backgroundColor: "#333",
+  },
   section: {
     width: "100%",
     marginTop: 20,
@@ -910,6 +946,9 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
   },
+  darkModalContainer: {
+    backgroundColor: "#333",
+  },
 
   modalTitle: {
     fontSize: 20,
@@ -921,6 +960,9 @@ const styles = StyleSheet.create({
     padding: 15,
     borderBottomColor: "#ddd",
     borderBottomWidth: 1,
+  },
+  darkCurrencyItem: {
+    borderBottomColor: "#555",
   },
   currencyText: {
     fontSize: 15,
@@ -937,6 +979,7 @@ const styles = StyleSheet.create({
   closeButtonText: {
     fontSize: 16,
     fontWeight: "bold",
+    color: "white",
   },
   symbolOption: {
     flexDirection: "row",
@@ -947,19 +990,19 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
   },
 
-  toggleOption:{
-    left: 200
+  toggleOption: {
+    left: 200,
   },
 
   // message style
   messageContainer: {
     flex: 1,
-    backgroundColor: 'white',
+    backgroundColor: "white",
   },
 
   searchBarContainers: {
     flexDirection: "row",
-    alignItems:'center',
+    alignItems: "center",
     backgroundColor: "#e9ecef",
     padding: 5,
     borderRadius: 10,
@@ -967,58 +1010,63 @@ const styles = StyleSheet.create({
   },
 
   searchIcon: {
-    marginRight: 10
+    marginRight: 10,
   },
 
-  searchBar: {
-    flex:1,
-    height: 40,
-    fontSize: 16,
-  },
-
-  messageList:{
-    paddingHorizontal: 10
+  messageList: {
+    paddingHorizontal: 10,
   },
 
   messageItem: {
     flexDirection: "row",
-    alignItems: 'center',
-    backgroundColor: '#ffffff',
-    borderRadius:10,
+    alignItems: "center",
+    backgroundColor: "#ffffff",
+    borderRadius: 10,
     paddingVertical: 15,
     paddingHorizontal: 10,
     marginBottom: 10,
-    shadowColor: '#000',
-    shadowOffset: {width: 0, height: 2},
-    shadowOpacity:0.1,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
     shadowRadius: 5,
-    elevation: 3
+    elevation: 3,
+  },
+  darkMessageItem: {
+    backgroundColor: "#333",
   },
 
   avatar: {
     width: 50,
     height: 50,
     borderRadius: 25,
-    marginRight: 10
+    marginRight: 10,
   },
 
   messageContent: {
     flexGrow: 1,
-    flexShrink: 1
+    flexShrink: 1,
   },
 
   name: {
     fontSize: 16,
     fontWeight: "bold",
-    color: '#333'
+    color: "#333",
   },
   message: {
-    color: 'gray'
+    color: "gray",
+  },
+  darkMessageText: {
+    color: "#aaa",
   },
 
   time: {
-    fontStyle: 'italic'
-  }
+    fontStyle: "italic",
+  },
+
+
 })
+
+
+
 
 
