@@ -253,14 +253,14 @@ const styles = StyleSheet.create({
     height: 100,
     borderRadius: 50,
     borderWidth: 3,
-    borderColor: "#EC9706"
+    borderColor: "#1E90FF"
     // borderColor: "#A855F7",
   },
   changePhotoButton: {
     marginTop: 10,
   },
   changePhotoText: {
-    color: "blue",
+    color: "#1E90FF",
     fontWeight: "bold",
   },
   formContainer: {

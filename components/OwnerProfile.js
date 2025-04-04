@@ -137,7 +137,7 @@ function Search() {
 
         <View style={styles.browseContainer}>
           <Text style={styles.browseText}>Browse</Text>
-          <TouchableOpacity onPress={() => navigation.navigate("MinderProfile")} style={styles.arrowContainer}>
+          <TouchableOpacity style={styles.arrowContainer}>
             <View style={styles.f_arrow}>
               <Ionicons name="chevron-forward" size={18} color="black" />
             </View>
@@ -421,14 +421,28 @@ function Settings() {
     setNotificationOn(!notificationsOn)
   }
 
-  const handlesignOut = () => {
+  // const handlesignOut = () => {
+  //   // Sign out the user from Firebase Auth
+  //   if (signOut) {
+  //     signOut()
+  //   }
+  //   // Navigate to the Login screen and reset navigation stack
+  //   navigation.replace("Login")
+  // }
+
+  const handlesignOut =  async () => {
+    try {
     // Sign out the user from Firebase Auth
     if (signOut) {
-      signOut()
+      await signOut()
     }
     // Navigate to the Login screen and reset navigation stack
     navigation.replace("Login")
   }
+  catch(error){
+    console.error("Error signing out: ", error)
+  }
+}
 
   const handleAppearance = () => {
     toggleTheme()
@@ -545,23 +559,23 @@ export default function OwnerProfile() {
         },
 
         // header
-        headerLeft: () => (
-          // <TouchableOpacity onPress={() => navigation.goBack()}>
-          <TouchableOpacity onPress={() => navigation.navigate("MinderProfile")}>
-            <Ionicons name="arrow-back" size={24} color={isDarkmode ? "white" : "black"} />
-          </TouchableOpacity>
-        ),
+        // headerLeft: () => (
+        //    <TouchableOpacity onPress={() => navigation.navigate("MinderProfile")}>
+        //     <Ionicons name="arrow-back" size={24} color={isDarkmode ? "white" : "black"} />
+        //   </TouchableOpacity>
+        // ),
         
         headerRight: () => (
           // <TouchableOpacity onPress={() => navigation.goBack()}>
-          <TouchableOpacity onPress={() => navigation.navigate("MinderProfile")} >
+          // <TouchableOpacity onPress={() => navigation.navigate("MinderProfile")} >
+          <TouchableOpacity>
             <Image style={styles.userImage} source={require("../assets/image/icon.png")} />
           </TouchableOpacity>
         ),
       })}
     >
       {/* buttom tab names  */}
-      <Tab.Screen name="Home" component={HomeScreen} options={{ title: "Welcome👋🏽" }} />
+      <Tab.Screen name="Home" component={HomeScreen} options={{ title: "Welcome" }} />
       <Tab.Screen name="Search" component={Search} />
       <Tab.Screen name="Message" component={Message} />
       <Tab.Screen name="User" component={User} />
