@@ -1,20 +1,22 @@
-import { View, Text } from 'react-native'
-import React, { createContext, useContext, useState } from 'react'
-import { Appearance} from 'react-native'
+import React, { createContext, useContext, useState } from 'react';
+import { Appearance } from 'react-native';
 
 
+const ThemeContext = createContext({
+  isDarkmode: false,
+  toggleTheme: () => {},
+});
 
-const ThemeContext = createContext();
-
-export const ThemeProvider = ({children}) => {
+export const ThemeProvider = ({ children }) => {
   const [isDarkmode, setIsDarkmode] = useState(Appearance.getColorScheme() === 'dark');
 
   const toggleTheme = () => {
-    setIsDarkmode((prevMode) => !prevMode);
+    setIsDarkmode(prevMode => !prevMode);
   };
+
   return (
-    <ThemeContext.Provider value = {{ isDarkmode, toggleTheme}}>
-    {children}
+    <ThemeContext.Provider value={{ isDarkmode, toggleTheme }}>
+      {children}
     </ThemeContext.Provider>
   );
 };
