@@ -1,4 +1,4 @@
-import { View, Text, StyleSheet,TouchableOpacity, ScrollView, FlatList} from 'react-native'
+import { View, Text, StyleSheet,TouchableOpacity, ScrollView, FlatList, Pressable} from 'react-native'
 import React, {useState} from 'react';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -34,6 +34,10 @@ function ViewPayment({route, navigation}) {
                 </View>
               </View>
     );
+
+    const handleWithdraw = () => {
+        console.log("You have Withdrawn Money from your Account")
+    }
     
     
   return (
@@ -52,8 +56,6 @@ function ViewPayment({route, navigation}) {
     </View>
 
         {/* payment-related information */}
-
-        
 
         <View style = {styles.tabContainer}>
         <TouchableOpacity style = {[styles.tabButton, activeTab === 'upcoming' && styles.activeTab]} onPress={() => setActiveTab('upcoming')}>
@@ -93,9 +95,17 @@ function ViewPayment({route, navigation}) {
         </Text>
      </View>
 
-     <TouchableOpacity style = {styles.withdrawbutton}>
+    {/* withdraw button section */}
+     <TouchableOpacity style = {styles.withdrawbutton} onPress={handleWithdraw}>
             <Text style = {styles.withdrawbuttonText}>WithDraw Amount</Text>
             </TouchableOpacity>
+
+    {/* Support Section */}
+
+    <View style={styles.supportContainer}>
+        <Text style = {styles.supportText}>Need help with payment? <Text style={styles.supportLink}> Contact Support</Text></Text>
+    </View>
+
    </View>
 </View>
 
@@ -274,6 +284,20 @@ const styles = StyleSheet.create ({
         fontSize: 16,
         fontWeight: '600',
         color: '#fff'
+    },
+
+    supportContainer:{
+        marginTop: 20,
+        alignItems: 'center'
+    },
+    supportText:{
+        fontSize: 16,
+        color: '#333'
+    },
+
+    supportLink:{
+        color: '#FF6347',
+        fontWeight: 'bold'
     }
 })
 export default ViewPayment;

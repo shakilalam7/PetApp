@@ -56,7 +56,7 @@ const styles = StyleSheet.create({
         borderRadius: 100,
         marginBottom: 20,
         borderWidth: 4,
-        borderColor: "blue"
+        borderColor: "#1E90FF"
         },
     
     petName: {
@@ -125,7 +125,7 @@ const styles = StyleSheet.create({
      //styling for the button
      bookButton: {
         marginTop: 80,
-        backgroundColor: 'blue',
+        backgroundColor: '#1E90FF',
         padding: 26,
         borderRadius: 10,
         width: '80%',
