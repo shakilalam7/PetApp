@@ -108,7 +108,7 @@ const styles = StyleSheet.create({
 
   resetButton: {
     width: '80%',
-    backgroundColor: "blue",
+    backgroundColor: "#1E90FF",
     alignItems: "center",
     paddingVertical: 15,
     borderRadius: 25,
@@ -131,7 +131,7 @@ const styles = StyleSheet.create({
   },
   backButtonText:{
     fontSize: 20,
-    color: "blue",
+    color: "#1E90FF",
     fontWeight: 'bold',
     fontStyle: 'italic',
     textDecorationLine: 'underline',

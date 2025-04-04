@@ -9,7 +9,6 @@ import { GestureHandlerRootView,Switch, TextInput } from "react-native-gesture-h
 import { useTheme } from "./ThemeContent"
 import { useAuth } from "./AuthContext"
 import { Calendar } from "react-native-calendars"
-import BookingApprovalScreen from "./BookingApprovalScreen"
 
 
 
@@ -21,6 +20,8 @@ function HomeScreen() {
   const [selectedDate, setSelectedDate] = useState(null);
   const [modalVisible, setModalVisible] = useState(false);
   const [selectedActivity,setSelectedActivity] = useState('');
+  const [availableDates, setAvailableDates] = useState({});
+  const [markedDates, setMarkedDates] = useState({});
 
   const activities = {
     '2025-04-15': 'PetWalk with John',
@@ -28,26 +29,72 @@ function HomeScreen() {
     '2025-04-16': 'Pet sitting session',
   };
 
+  useEffect(() => {
+    const initialMarkedDates = Object.keys(activities).reduce((acc, date) => {
+      acc[date] = {
+        marked: true,
+        dotColor: 'red',
+        activeOpacity:0,
+      };
+      return acc;
+    }, {});
+    setMarkedDates(initialMarkedDates); 
+  }, []);
+
   const onDayPress = (day) => {
     setSelectedDate(day.dateString);
     if(activities[day.dateString]){
       setSelectedActivity(activities[day.dateString]);
-      setModalVisible(true);
+      // setModalVisible(true);
     }
-    else{
+    else {
       setSelectedActivity('No activity scheduled');
-      setModalVisible(true);
     }
+      setModalVisible(true);
+    };
+
+
+    const handleAddAvailability = () => {
+      if(selectedDate && !activities[selectedDate]){
+
+        const newAvailableDates = {
+          ...availableDates, 
+          [selectedDate]:
+          {
+            marked: true,
+            dotColor: 'green',
+          }
+        }
+
+        const newMarkedDates = {
+          ...markedDates, 
+          [selectedDate]: {
+              marked: true,
+              dotColor: 'green',
+              activeOpacity: 0
+          }
+        }
+
+        setAvailableDates(newAvailableDates);
+        setMarkedDates(newMarkedDates);
+
+      }
+      setModalVisible(false);
+
   };
 
-  const markedDates = Object.keys(activities).reduce((acc, date) => {
-    acc[date] = {
-      marked: true,
-      dotColor: 'red',
-      activeOpacity:0,
-    };
-    return acc;
-  }, {})
+  const combineMarkeddates = {
+      ...markedDates,
+      ...availableDates,
+      ...(selectedDate && {
+      [selectedDate]: {
+        ...(markedDates[selectedDate || availableDates[selectedDate] || {}]),
+        selected: true,
+        dotColor: 'green',
+  }
+  })
+};
+
 
   const navigatetoViewPayment = () => {
     navigation.navigate('ViewPayment', {
@@ -72,17 +119,24 @@ function HomeScreen() {
       
       {/* calender section */}
       <View style={styles.section}>
-        <Text style = {styles.heading}>Availability Calendar</Text>
+        <Text style = {styles.headings}>Availability Calendar</Text>
         <View style={styles.card}>
+
           <Calendar 
           onDayPress={onDayPress} 
-          markedDates={{
-          ...markedDates, [selectedDate]: {
-            selected: true,
-            selectedColor: '#1E90FF',
-            selectedTextColor: '#fff',
-          },
-        }}
+          markedDates={combineMarkeddates}
+        //   markedDates={{
+        //   ...markedDates,
+        //   ...availableDates,
+        //   ...(selectedDate && {
+        //   [selectedDate]: {
+        //     ...(markedDates[selectedDate || availableDates[selectedDate] || {}]),
+        //     selected: true,
+        //     dotColor: 'green',
+        //     selectedTextColor: '#fff',
+        //   },
+        // })
+        // }}
         style={styles.calender} 
        />
 
@@ -133,10 +187,24 @@ function HomeScreen() {
               {/* {selectedActivity !== 'No activity scheduled' &&(
               <Image source={require('../assets/image/dog.jpg')} style={styles.avatar}/>
             )} */}
+
+
+          {selectedActivity === "No activity scheduled" && (
+              <TouchableOpacity style={[styles.closeButton, styles.addButton]} 
+              onPress={() => {handleAddAvailability();
+              setModalVisible(false);
+            }}
+            >
+                <Text style={styles.buttonText}>Add Availability</Text>
+              </TouchableOpacity>
+            )}
+
+            
               {/* button for the close button */}
               <TouchableOpacity style={styles.closeButton} onPress={() => setModalVisible(false)}>
                 <Text style={styles.buttonText}>Close</Text>
               </TouchableOpacity>
+
           </View>
           </View>
         </Modal>
@@ -179,10 +247,6 @@ function Search() {
 
         {/* search cards*/}
         <ScrollView contentContainerStyle={styles.cardsContainer}>
-          <TouchableOpacity style={styles.searchCard}>
-            <Image style={styles.cardImage} source={require("../assets/image/cute_dog.png")} />
-            <Text style={styles.cardTitle}> Available Minders</Text>
-          </TouchableOpacity>
 
           <TouchableOpacity style={styles.searchCard}>
             <Image style={styles.cardImage} source={require("../assets/image/cute_dog.png")} />
@@ -540,7 +604,7 @@ export default function MinderProfile() {
         tabBarActiveTintColor: isDarkmode ? "#EC9706" : "purple",
         tabBarInactiveTintColor: isDarkmode ? "lightgrey" : "grey",
         tabBarStyle: {
-          backgroundColour: isDarkmode ? "#1E1E1E" : "#EC9706",
+          // backgroundColor: isDarkmode ? "#1E1E1E" : "#EC9706",
           height: 60,
           paddingBottom: 5,
         },
@@ -556,14 +620,14 @@ export default function MinderProfile() {
         },
 
         // header
-        headerLeft: () => (
-          <TouchableOpacity onPress={() => navigation.goBack()}>
-            <Ionicons name="arrow-back" size={24} color={isDarkmode ? "white" : "black"} />
-          </TouchableOpacity>
-        ),
+        // headerLeft: () => (
+        //   <TouchableOpacity onPress={() => navigation.goBack()}>
+        //     <Ionicons name="arrow-back" size={24} color={isDarkmode ? "white" : "black"} />
+        //   </TouchableOpacity>
+        // ),
 
         headerRight: () => (
-          <TouchableOpacity onPress={() => navigation.goBack()}>
+          <TouchableOpacity>
             <Image style={styles.userImage} source={require("../assets/image/icon.png")} />
           </TouchableOpacity>
         ),
@@ -595,8 +659,18 @@ const styles = StyleSheet.create({
     fontSize:22,
     fontWeight:'600',
     color: '#333',
-    marginBottom:10,
+    marginBottom:25,
     textAlign:'center'
+  },
+
+  headings:{
+    fontSize:22,
+    fontWeight:'600',
+    color: '#333',
+    marginBottom:20,
+    textAlign:'center',
+    top: 12
+
   },
 
   card:{
@@ -696,9 +770,24 @@ const styles = StyleSheet.create({
   closeButton:{
     backgroundColor: '#1E90FF',
     paddingVertical: 12,
-    borderRadius: 8,
-    width: '100%',
+    paddingHorizontal:24,
+    borderRadius: 16,
+    marginTop: 12,
+    shadowOffset: {width:0, height:2},
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+    elevation: 6,
+     width: '90%',
     alignItems: 'center'
+  },
+
+  // addButton:{
+  //   backgroundColor:'#16A34A'
+  // },
+  closeButtonText:{
+    color: 'white',
+    fontSize: 15,
+    fontWeight: 600
   },
 
   // message style
