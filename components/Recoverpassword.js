@@ -1,12 +1,14 @@
 "use client"
 
-import { View, Text, StyleSheet, TextInput, TouchableOpacity, Alert } from "react-native"
-import { useNavigation } from "@react-navigation/native"
+import { View, Text, Image, StyleSheet, TextInput, TouchableOpacity, Alert, ActivityIndicator } from "react-native"
 import { useState } from "react"
+import { StatusBar } from "expo-status-bar"
+import Animated, { FadeInUp } from "react-native-reanimated"
+import { useNavigation } from "@react-navigation/native"
 import { resetPassword } from "../firebase/auth"
 
 export default function Recoverpassword() {
-  const navigation = useNavigation() // for navigation between pages
+  const navigation = useNavigation()
   const [email, setEmail] = useState("")
   const [loading, setLoading] = useState(false)
 
@@ -35,105 +37,148 @@ export default function Recoverpassword() {
   }
 
   return (
+    // background container
     <View style={styles.container}>
-      <Text style={styles.title}>Recover password</Text>
+      <Image style={styles.backgroundImage} source={require("../assets/image/back.jpg")} />
+      <StatusBar style="auto" />
 
-      {/* Email form */}
-        <Text style={styles.label}>Enter your email</Text>
+      {/* light effects */}
+      <View style={styles.lightContainer}>
+        <Animated.Image
+          entering={FadeInUp.delay(200).duration(1000).springify()}
+          style={styles.image1}
+          source={require("../assets/image/pexels-weekendplayer-132340-removebg-preview.png")}
+        />
+
+        <Animated.Image
+          entering={FadeInUp.delay(300).duration(1000).springify()}
+          style={styles.image2}
+          source={require("../assets/image/pexels-weekendplayer-132340-removebg-preview.png")}
+        />
+      </View>
+
+      {/* title */}
+      <Text style={styles.text}>Recover Password</Text>
+
+      {/* form */}
+      <View style={styles.inputContainer}>
         <TextInput
           style={styles.userinput}
-          placeholder="name@email.com"
-          placeholderTextColor={"#888"}
+          placeholder="Email"
+          placeholderTextColor={"white"}
           value={email}
           onChangeText={setEmail}
           keyboardType="email-address"
           autoCapitalize="none"
         />
 
-
-       {/* Reset Password Button */}
-        <TouchableOpacity onPress={handleResetPassword} disabled={loading} style={styles.resetButton}>
-          {loading ? <ActivityIndicator color = "#fff"/> : <Text style={styles.resetButtonText}> Reset Password</Text>}
-        </TouchableOpacity>
-    
-
-      {/* Back button */}
-        <TouchableOpacity onPress={() => navigation.navigate("Login")} style={styles.backbutton}>
-          <Text style={styles.backButtonText}>Back to Login</Text>
+        <TouchableOpacity style={styles.resetButton} onPress={handleResetPassword} disabled={loading}>
+          {loading ? <ActivityIndicator color="white" /> : <Text style={styles.resetButtonText}>Reset Password</Text>}
         </TouchableOpacity>
       </View>
+
+      <View>
+        <Text style={styles.instructionText}>
+          Enter your email address and we'll send you instructions to reset your password
+        </Text>
+      </View>
+
+      <TouchableOpacity onPress={() => navigation.navigate("Login")} style={styles.backButton}>
+        <Text style={styles.buttonText}>Back to Login</Text>
+      </TouchableOpacity>
+    </View>
   )
 }
 
-// style
+// css styling
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor:'#f4f5f7',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 20,
+    justifyContent: "center",
+    alignContent: "center",
+    backgroundColor: "#EC9706",
   },
-
-  title:{
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#333',
-    marginBottom: 20
-  },
-  label:{
-    fontSize: 16,
-    color: '#555',
-    alignSelf: 'flex-start',
-    marginBottom: 5
-  },
-
-  // email/password input
-  userinput: {
+  backgroundImage: {
+    position: "absolute",
+    top: 0,
+    left: 0,
     width: "100%",
-    height: 50,
-    backgroundColor: "#fff",
-    borderRadius: 10,
-    paddingHorizontal: 15,
-    fontSize: 16,
-    borderColor: '#ddd',
-    borderWidth: 1,
-    marginBottom: 20,
-    shadowColor: '#000',
-    shadowOpacity: 0.1,
-    shadowOffset: {width:0, height: 2},
-    shadowRadius: 3,
-    elevation: 2
+    height: "100%",
+    zIndex: -1,
+    resizeMode: "cover",
   },
-
-  resetButton: {
-    width: '80%',
-    backgroundColor: "#1E90FF",
+  lightContainer: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    width: "100%",
+    height: "100%",
+    justifyContent: "center",
     alignItems: "center",
-    paddingVertical: 15,
-    borderRadius: 25,
-    shadowColor: '#1E90FF',
-    shadowOpacity: 0.3,
-    shadowOffset: {width:0, height: 4},
-    shadowRadius: 5,
-    elevation: 3
+    zIndex: -2,
   },
-
+  image1: {
+    height: 180,
+    width: 70,
+    marginTop: 100,
+    opacity: 0.7,
+  },
+  image2: {
+    height: 160,
+    width: 70,
+    marginTop: 150,
+    opacity: 0.6,
+  },
+  text: {
+    fontSize: 24,
+    fontWeight: "bold",
+    marginBottom: 20,
+    textAlign: "center",
+  },
+  inputContainer: {
+    marginTop: 30,
+    width: "100%",
+    paddingHorizontal: 20,
+    justifyContent: "center",
+  },
+  userinput: {
+    height: 50,
+    borderWidth: 1,
+    borderRadius: 10,
+    marginBottom: 15,
+    paddingHorizontal: 10,
+  },
+  resetButton: {
+    backgroundColor: "blue",
+    padding: 15,
+    borderRadius: 10,
+    alignItems: "center",
+    marginTop: 10,
+  },
   resetButtonText: {
     fontSize: 16,
     fontWeight: "bold",
-    color: "#fff",
+    color: "white",
   },
-
-  // backbutton
-  backbutton: {
+  instructionText: {
+    textAlign: "center",
     marginTop: 20,
+    paddingHorizontal: 30,
+    color: "#333",
   },
-  backButtonText:{
-    fontSize: 20,
-    color: "#1E90FF",
-    fontWeight: 'bold',
-    fontStyle: 'italic',
-    textDecorationLine: 'underline',
+  backButton: {
+    position: "absolute",
+    backgroundColor: "blue",
+    padding: 15,
+    width: "30%",
+    borderRadius: 30,
+    alignItems: "center",
+    bottom: 50,
+    alignSelf: "center",
+  },
+  buttonText: {
+    fontWeight: "bold",
+    color: "white",
   },
 })
+
