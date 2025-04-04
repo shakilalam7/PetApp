@@ -224,13 +224,13 @@ const styles = StyleSheet.create({
     height: 100,
     borderRadius: 50,
     borderWidth: 3,
-    borderColor: "#A855F7",
+    borderColor: "#1E90FF",
   },
   changePhotoButton: {
     marginTop: 10,
   },
   changePhotoText: {
-    color: "#A855F7",
+    color: "#1E90FF",
     fontWeight: "bold",
   },
   formContainer: {
@@ -266,7 +266,7 @@ const styles = StyleSheet.create({
     textAlignVertical: "top",
   },
   saveButton: {
-    backgroundColor: "#A855F7",
+    backgroundColor: "#1E90FF",
     borderRadius: 8,
     padding: 15,
     alignItems: "center",

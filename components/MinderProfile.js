@@ -61,6 +61,12 @@ function HomeScreen() {
     });
   };
 
+  const navigatetoReadReviews = () => {
+    navigation.navigate('ReadReviews', {
+      hourlyRate : 24
+    });
+  };
+
   return (
     <ScrollView style={[styles.scrollContainer, isDarkmode && styles.darkmodeContainer]}>
       
@@ -101,6 +107,16 @@ function HomeScreen() {
             <Text style = {styles.cardText}>View payment history here</Text>
             <TouchableOpacity style={styles.button} onPress={navigatetoViewPayment}>
               <Text style={styles.buttonText}>View Payments</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        <View style={styles.section}>
+            <Text style = {styles.heading}>Reviews</Text>
+            <View style={styles.card}>
+            <Text style = {styles.cardText}>Read Your Reviews by Owners</Text>
+            <TouchableOpacity style={styles.button} onPress={navigatetoReadReviews}>
+              <Text style={styles.buttonText}>Read Reviews</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -819,19 +835,6 @@ const styles = StyleSheet.create({
   toggleOption:{
     left: 200
   },
-
-
-
-
-
-
-
-
-
-
-
-
-  
   userImage: {
     resizeMode: "contain",
     height: 40,
