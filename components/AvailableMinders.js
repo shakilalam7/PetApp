@@ -1,72 +1,106 @@
 import { useState, useEffect } from "react"
-import { View, Text, StyleSheet, TextInput, TouchableOpacity, Image, Alert, FlatList, Modal, Dimensions } from "react-native"
+import { View, Text, StyleSheet, TextInput, TouchableOpacity, Image, Alert, FlatList, Modal, Dimensions, ActivityIndicator } from "react-native"
 import { useNavigation } from "@react-navigation/native"
 import { Ionicons } from "@expo/vector-icons"
 import { LinearGradient } from "expo-linear-gradient"
 import MapView, { Marker, Callout } from "react-native-maps"
+import { getDatabase, ref, get, onValue } from "firebase/database"
+import { useAuth } from "./AuthContext"
 
 const { width, height } = Dimensions.get("window")
 
-// Sample minder data with location coordinates
-const minders = [
-  {
-    id: "1", 
-    name: "Hanny Zoe", 
-    image: require('../assets/image/minder.png'), 
-    price: "£20/hr", 
-    description: "Love pets and has 4 years of experience",  
-    liked: false, 
-    rating: 4.8, 
-    review: 12,
-    coordinate: { latitude: 51.5074, longitude: -0.1278 } // London
-  },
-  {
-    id: "2", 
-    name: "Zabby Joe", 
-    image: require('../assets/image/fish.jpg'), 
-    price: "£30/hr", 
-    description: "Love pets and has 4 years of experience",  
-    liked: false, 
-    rating: 4.8, 
-    review: 12,
-    coordinate: { latitude: 51.5124, longitude: -0.1300 } // Near London
-  },
-  {
-    id: "3", 
-    name: "Love Voe", 
-    image: require('../assets/image/parrot.jpg'), 
-    price: "£35/hr", 
-    description: "Love pets and has 4 years of experience",  
-    liked: false, 
-    rating: 4.8, 
-    review: 12,
-    coordinate: { latitude: 51.5024, longitude: -0.1228 } // Near London
-  },
-  {
-    id: "4", 
-    name: "Josh Joe", 
-    image: require('../assets/image/dog-removebg-preview.png'), 
-    price: "£40/hr", 
-    description: "Love pets and has 4 years of experience",  
-    liked: false, 
-    rating: 4.8, 
-    review: 12,
-    coordinate: { latitude: 51.5174, longitude: -0.1378 } // Near London
-  },
-]
+const defaultRegion = {
+  latitude: 51.5074,
+  longitude: -0.1278,
+  latitudeDelta: 0.0922,
+  longitudeDelta: 0.0421,
+}
 
 export default function AvailableMinders({ route }) {
   const navigation = useNavigation()
-  const [minderData, setMinderData] = useState(minders)
-  const [viewMode, setViewMode] = useState("map") // "map" or "list"
+  const { currentUser } = useAuth()
+  const [minderData, setMinderData] = useState([])
+  const [viewMode, setViewMode] = useState("map")
   const [selectedMinder, setSelectedMinder] = useState(null)
-  const [region, setRegion] = useState({
-    latitude: 51.5074,
-    longitude: -0.1278,
-    latitudeDelta: 0.0922,
-    longitudeDelta: 0.0421,
-  })
+  const [region, setRegion] = useState(defaultRegion)
+  const [loading, setLoading] = useState(true)
   const { onSelectedMinder } = route.params || {}
+
+  useEffect(() => {
+    const fetchMinders = async () => {
+      setLoading(true)
+      try {
+        const database = getDatabase()
+        const usersRef = ref(database, 'users')
+        
+        const unsubscribe = onValue(usersRef, (snapshot) => {
+          if (snapshot.exists()) {
+            const usersData = snapshot.val()
+            const mindersArray = []
+            
+            Object.keys(usersData).forEach(userId => {
+              const userData = usersData[userId]
+              
+              if (userData.location && 
+                  userData.hourlyRate && 
+                  (userData.locationSharingEnabled !== false)) {
+                
+                console.log("Found potential minder:", userData.username || "Unknown", "Type:", userData.userType)
+                
+                const minder = {
+                  id: userId,
+                  name: userData.username || "Unknown Minder",
+                  image: require('../assets/image/minder.png'),
+                  price: userData.hourlyRate ? `£${userData.hourlyRate}/hr` : "Price not set",
+                  description: userData.bio || "No description available",
+                  liked: false,
+                  rating: userData.rating || 4.5,
+                  review: userData.reviewCount || 0,
+                  coordinate: userData.location ? {
+                    latitude: userData.location.latitude,
+                    longitude: userData.location.longitude
+                  } : {
+                    latitude: 51.5074 + (Math.random() * 0.02 - 0.01),
+                    longitude: -0.1278 + (Math.random() * 0.02 - 0.01)
+                  }
+                }
+                mindersArray.push(minder)
+              }
+            })
+            
+            console.log(`Found ${mindersArray.length} minders with location data`)
+            setMinderData(mindersArray)
+            
+            if (mindersArray.length > 0) {
+              setRegion({
+                latitude: mindersArray[0].coordinate.latitude,
+                longitude: mindersArray[0].coordinate.longitude,
+                latitudeDelta: 0.0922,
+                longitudeDelta: 0.0421,
+              })
+            }
+          } else {
+            console.log("No users found in database")
+            setMinderData([])
+          }
+          setLoading(false)
+        }, (error) => {
+          console.error("Error fetching minders:", error)
+          Alert.alert("Error", "Failed to load minders. Please try again.")
+          setLoading(false)
+        })
+        
+
+        return () => unsubscribe()
+      } catch (error) {
+        console.error("Error setting up minders listener:", error)
+        Alert.alert("Error", "Failed to connect to the database.")
+        setLoading(false)
+      }
+    }
+    
+    fetchMinders()
+  }, [])
 
   const handleSelectedMinder = (minder) => {
     if (onSelectedMinder) {
@@ -75,10 +109,9 @@ export default function AvailableMinders({ route }) {
     navigation.goBack()
   }
 
-  // Function to handle liking a minder
   const toggleLike = (id) => {
     const updatedMinders = minderData.map(minder =>
-      minder.id === id ? { ...minder, liked: !minder.liked } : minder
+      minder.i.id === id ? { ...minder, liked: !minder.liked } : minder
     )
     setMinderData(updatedMinders)
   }
@@ -149,7 +182,7 @@ export default function AvailableMinders({ route }) {
     </TouchableOpacity>
   )
 
-  // Render minder info in map callout
+
   const renderMinderCallout = (minder) => (
     <View style={styles.calloutContainer}>
       <Text style={styles.calloutName}>{minder.name}</Text>
@@ -157,6 +190,39 @@ export default function AvailableMinders({ route }) {
       <Text style={styles.calloutRating}>★ {minder.rating} ({minder.review} reviews)</Text>
     </View>
   )
+
+  if (loading) {
+    return (
+      <View style={styles.loadingContainer}>
+        <ActivityIndicator size="large" color="#1E90FF" />
+        <Text style={styles.loadingText}>Loading minders...</Text>
+      </View>
+    )
+  }
+
+  if (minderData.length === 0) {
+    return (
+      <View style={styles.container}>
+        <View style={styles.header}>
+          <TouchableOpacity 
+            onPress={() => navigation.goBack()}
+            style={styles.backButton}
+          >
+            <View style={styles.f_arrow}>
+              <Ionicons name="arrow-back" size={24} color="black" />
+            </View>
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>Available Minders</Text>
+        </View>
+        
+        <View style={styles.emptyContainer}>
+          <Ionicons name="search" size={50} color="#CBD5E0" />
+          <Text style={styles.emptyText}>No minders available</Text>
+          <Text style={styles.emptySubtext}>Check back later for available pet minders</Text>
+        </View>
+      </View>
+    )
+  }
 
   return (
     <View style={styles.container}>
@@ -289,6 +355,35 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#f8f8fa',
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#f8f8fa',
+  },
+  loadingText: {
+    marginTop: 10,
+    fontSize: 16,
+    color: '#64748B',
+  },
+  emptyContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+  },
+  emptyText: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#64748B',
+    marginTop: 10,
+  },
+  emptySubtext: {
+    fontSize: 14,
+    color: '#94A3B8',
+    textAlign: 'center',
+    marginTop: 5,
   },
   backButton: {
     marginBottom: 16

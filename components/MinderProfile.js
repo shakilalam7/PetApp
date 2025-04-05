@@ -19,6 +19,8 @@ import { GestureHandlerRootView, Switch, TextInput } from "react-native-gesture-
 import { useTheme } from "./ThemeContent"
 import { useAuth } from "./AuthContext"
 import { Calendar } from "react-native-calendars"
+import * as Location from 'expo-location';
+import { getDatabase, ref, update, get } from "firebase/database";
 
 const Tab = createBottomTabNavigator()
 
@@ -53,7 +55,6 @@ function HomeScreen() {
     setSelectedDate(day.dateString)
     if (activities[day.dateString]) {
       setSelectedActivity(activities[day.dateString])
-      // setModalVisible(true);
     } else {
       setSelectedActivity("No activity scheduled")
     }
@@ -116,7 +117,7 @@ function HomeScreen() {
     })
   }
 
-  // Force calendar to update when theme changes
+
   useEffect(() => {
     console.log("Theme changed in HomeScreen:", isDarkmode)
   }, [isDarkmode])
@@ -128,7 +129,7 @@ function HomeScreen() {
         <Text style={[styles.headings, isDarkmode && styles.darkTextHeader]}>Availability Calendar</Text>
         <View style={[styles.card, isDarkmode && styles.darkCardContainer]}>
           <Calendar
-            key={isDarkmode ? "dark" : "light"} // Force re-render when theme changes
+            key={isDarkmode ? "dark" : "light"}
             onDayPress={onDayPress}
             markedDates={combineMarkeddates}
             style={{
@@ -388,42 +389,97 @@ function Message() {
   )
 }
 
-function User({}) {
+function User() {
   const navigation = useNavigation()
   const { isDarkmode } = useTheme()
+  const { currentUser } = useAuth()
   const [modalVisible, setModalVisible] = useState(false)
-  const [isPaymentmodalVisible, setPaymentModalVisible] = useState(false)
   const [IsLiveGPSOn, setIsLiveGPSOn] = useState(false)
-  const toggleSwitch = () => setIsLiveGPSOn((previousState) => !previousState)
   const [selectedCurrency, setSelectedCurrency] = useState({
-    symbol: "£",
+    symbol: "💲",
     name: "Currency",
   })
-
-  const [selectedPayment, setSelectedPayment] = useState({
-    symbols: "💳",
-    names: "Payment",
-  })
-
-  const payCard = [
-    {names: 'Visa', symbols:  "💳"},
-    { names: 'MasterCard', symbols:  "💳"},
-    { names: 'Paypal', symbols:  "💷"},
-    { names: 'Voucher', symbols:  "🧾"},
-  ]
-
-  const handleSelectedPayment = (payMethod) => {
-    setSelectedPayment(payMethod)
-    setPaymentModalVisible(false)
-  }
-
   const currencies = [
     { symbol: "￡", name: "GPB" },
-    { symbol: "﹩", name: "USD" },
+    { symbol: "💲", name: "USD" },
     { symbol: "¥", name: "JPY" },
     { symbol: "$", name: "AUD" },
     { symbol: "$", name: "CAD" },
   ]
+
+
+  useEffect(() => {
+    if (currentUser) {
+      const database = getDatabase()
+      const userRef = ref(database, `users/${currentUser.uid}`)
+      
+
+      get(userRef).then((snapshot) => {
+        if (snapshot.exists()) {
+          const userData = snapshot.val()
+          setIsLiveGPSOn(userData.locationSharingEnabled === true)
+        }
+      }).catch(error => {
+        console.log("Error getting location sharing preference:", error)
+      })
+    }
+  }, [currentUser])
+
+  const toggleLocationSharing = (newValue) => {
+    setIsLiveGPSOn(newValue)
+    
+
+    if (currentUser) {
+      const database = getDatabase()
+      const userRef = ref(database, `users/${currentUser.uid}`)
+      
+      update(userRef, {
+        locationSharingEnabled: newValue
+      }).then(() => {
+        console.log("Updated location sharing preference:", newValue)
+        
+
+        if (newValue) {
+          Location.requestForegroundPermissionsAsync().then(({ status }) => {
+            if (status === 'granted') {
+              Location.getCurrentPositionAsync({
+                accuracy: Location.Accuracy.Balanced,
+              }).then(location => {
+                update(userRef, {
+                  location: {
+                    latitude: location.coords.latitude,
+                    longitude: location.coords.longitude,
+                  },
+                  lastLocationUpdate: new Date().toISOString(),
+                })
+                console.log("Updated location after enabling sharing")
+              }).catch(error => {
+                console.log("Error getting location:", error)
+              })
+            } else {
+              Alert.alert(
+                "Location Permission Required", 
+                "To share your location with pet owners, please enable location permissions.",
+                [
+                  { text: "OK" }
+                ]
+              )
+
+              setIsLiveGPSOn(false)
+            }
+          }).catch(error => {
+            console.log("Error requesting location permission:", error)
+
+            setIsLiveGPSOn(false)
+          })
+        }
+      }).catch(error => {
+        console.log("Error updating location sharing preference:", error)
+
+        setIsLiveGPSOn(!newValue)
+      })
+    }
+  }
 
   const handleSelectedCurrency = (currency) => {
     setSelectedCurrency(currency)
@@ -444,46 +500,6 @@ function User({}) {
 
           <View style={styles.sections}>
             <Text style={[styles.sectionTitle, isDarkmode && styles.darkText]}>Booking Preferences</Text>
-
-              <TouchableOpacity
-              style={[styles.userOptions, isDarkmode && styles.darkUserOptions]}
-              onPress={() => setPaymentModalVisible(true)}
-            >
-              <Ionicons name="wallet-outline" size={24} color={isDarkmode ? "white" : "black"}></Ionicons>
-              <Text style={[styles.optionText, isDarkmode && styles.darkText]}>Payment Method</Text>
-              <Text style={[styles.symbolOptions, isDarkmode && styles.darkText]}>{selectedPayment.symbols}</Text>
-            </TouchableOpacity>
-
-            <Modal
-              visible={isPaymentmodalVisible}
-              animationType="slide"
-              transparent={true}
-              onRequestClose={() => setPaymentModalVisible(false)}
-            >
-              <View style={styles.modalOver}>
-                <View style={[styles.modalContainer, isDarkmode && styles.darkModalContainer]}>
-                  <Text style={[styles.modalTitle, isDarkmode && styles.darkText]}> Select Method</Text>
-
-                  <FlatList
-                    data={payCard}
-                    keyExtractor={(item) => item.names}
-                    renderItem={({ item }) => (
-                      <TouchableOpacity
-                        style={[styles.currencyItem, isDarkmode && styles.darkCurrencyItem]}
-                        onPress={() => handleSelectedPayment(item)}
-                      >
-                        <Text style={[styles.currencyText, isDarkmode && styles.darkText]}>
-                          {item.symbols} {item.names}
-                        </Text>
-                      </TouchableOpacity>
-                    )}
-                  />
-                  <TouchableOpacity style={styles.closeButton} onPress={() => setPaymentModalVisible(false)}>
-                    <Text style={styles.closeButtonText}>Close</Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
-            </Modal>
 
             <TouchableOpacity
               style={[styles.userOptions, isDarkmode && styles.darkUserOptions]}
@@ -547,8 +563,8 @@ function User({}) {
               <View style={styles.toggleOption}>
                 <Switch
                   value={IsLiveGPSOn}
-                  onValueChange={toggleSwitch}
-                  trackColor={{ false: "#ccc", true: "#1E90FF" }}
+                  onValueChange={toggleLocationSharing}
+                  trackColor={{ false: "#ccc", true: "#A855F7" }}
                   thumbColor={IsLiveGPSOn ? "#fff" : "#666"}
                 />
               </View>
@@ -657,13 +673,71 @@ export default function MinderProfile() {
   const navigation = useNavigation()
   const colorScheme = useColorScheme()
   const { currentUser } = useAuth()
-  const { isDarkmode } = useTheme() // Fixed: use the proper hook
+  const { isDarkmode } = useTheme()
 
   useEffect(() => {
     if (!currentUser) {
       navigation.replace("Login")
     }
   }, [currentUser, navigation])
+
+
+  useEffect(() => {
+    let locationSubscription = null;
+    
+    const startLocationTracking = async () => {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== 'granted') {
+        console.log("Location permission denied");
+        return;
+      }
+      
+      try {
+        const database = getDatabase();
+        const userRef = ref(database, `users/${currentUser.uid}`);
+        const snapshot = await get(userRef);
+        
+        if (snapshot.exists()) {
+          const userData = snapshot.val();
+          
+          if (userData.locationSharingEnabled === true) {
+            locationSubscription = await Location.watchPositionAsync(
+              {
+                accuracy: Location.Accuracy.Balanced,
+                timeInterval: 5 * 60 * 1000,
+                distanceInterval: 100,
+              },
+              (location) => {
+                update(userRef, {
+                  location: {
+                    latitude: location.coords.latitude,
+                    longitude: location.coords.longitude,
+                  },
+                  lastLocationUpdate: new Date().toISOString(),
+                }).then(() => {
+                  console.log("Updated minder location in background");
+                }).catch(error => {
+                  console.log("Error updating location:", error);
+                });
+              }
+            );
+          }
+        }
+      } catch (error) {
+        console.log("Error setting up location tracking:", error);
+      }
+    };
+    
+    if (currentUser) {
+      startLocationTracking();
+    }
+    
+    return () => {
+      if (locationSubscription) {
+        locationSubscription.remove();
+      }
+    };
+  }, [currentUser]);
 
   return (
     <Tab.Navigator
@@ -866,7 +940,6 @@ const styles = StyleSheet.create({
     left: 200,
   },
 
-  // styling for message
   messageContainer: {
     flex: 1,
     backgroundColor: "white",
@@ -1059,7 +1132,6 @@ const styles = StyleSheet.create({
     borderColor: "#CCC",
   },
 
-  // booking section
   bookingContainer: {
     width: "90%",
     backgroundColor: "rgba(182, 179, 179, 0.4)",
@@ -1105,7 +1177,6 @@ const styles = StyleSheet.create({
     flex: 2,
   },
 
-  // searchbar styling
   Search_container: {
     flex: 1,
     backgroundColor: "#F8F5F2",
@@ -1187,7 +1258,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
 
-  // Setting page style
+
   settingsContainer: {
     flex: 1,
     backgroundColor: "#f8f9fa",

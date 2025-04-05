@@ -8,6 +8,8 @@ import { useNavigation } from "@react-navigation/native"
 import { Ionicons } from "@expo/vector-icons"
 import { loginUser } from "../firebase/auth"
 import { useAuth } from "./AuthContext"
+import * as Location from 'expo-location'
+import { getDatabase, ref, update } from "firebase/database"
 
 export default function LoginScreen() {
   const navigation = useNavigation()
@@ -20,10 +22,10 @@ export default function LoginScreen() {
   const [loginAttempts, setLoginAttempts] = useState(0)
   const [errorMessage, setErrorMessage] = useState("")
 
-  // Maximum login attempts before suggesting password reset
+
   const MAX_LOGIN_ATTEMPTS = 3
 
-  // Check if user is already logged in
+
   useEffect(() => {
     if (currentUser) {
       console.log("User already logged in, redirecting to Owner profile by default")
@@ -32,7 +34,6 @@ export default function LoginScreen() {
   }, [currentUser, navigation])
 
   const handleLogin = async () => {
-    // Clear any previous error messages
     setErrorMessage("")
 
     if (!email || !password) {
@@ -47,16 +48,48 @@ export default function LoginScreen() {
 
     setLoading(true)
     try {
-      // Use a regular log instead of console.error to avoid red screens
       console.log(`Attempting login with email: ${email} and role: ${selectRoles}`)
       const result = await loginUser(email, password)
 
       if (result.success) {
         console.log("Login successful:", result.userData)
-        // Reset login attempts on successful login
+
         setLoginAttempts(0)
 
-        // Navigate to the selected profile regardless of user's registered role
+        if (selectRoles === "Minder" && result.user) {
+          try {
+            let { status } = await Location.requestForegroundPermissionsAsync()
+            
+            if (status === 'granted') {
+              const location = await Location.getCurrentPositionAsync({
+                accuracy: Location.Accuracy.Balanced,
+              })
+              
+              const database = getDatabase()
+              const userRef = ref(database, `users/${result.user.uid}`)
+              
+              await update(userRef, {
+                location: {
+                  latitude: location.coords.latitude,
+                  longitude: location.coords.longitude,
+                },
+                lastLocationUpdate: new Date().toISOString(),
+                hourlyRate: result.userData?.hourlyRate || 25,
+                rating: result.userData?.rating || 4.5,
+                reviewCount: result.userData?.reviewCount || 0,
+                userType: "Minder",
+                locationSharingEnabled: true
+              })
+              
+              console.log("Updated minder location on login")
+            } else {
+              console.log("Location permission denied on login")
+            }
+          } catch (locationError) {
+            console.log("Error updating location on login:", locationError)
+          }
+        }
+
         if (selectRoles === "Owner") {
           navigation.reset({
             index: 0,
@@ -74,8 +107,6 @@ export default function LoginScreen() {
         // Increment login attempts
         const newAttempts = loginAttempts + 1
         setLoginAttempts(newAttempts)
-
-        // Show specific alert for credential errors
         if (
           result.code === "auth/wrong-password" ||
           result.code === "auth/invalid-credential" ||
@@ -97,15 +128,12 @@ export default function LoginScreen() {
               },
             ],
           )
-          // Set error message to display below the login button
           setErrorMessage("Invalid email or password. Please try again.")
         } else {
-          // For other errors, show the error message from Firebase
           Alert.alert("Login Failed", result.error || "An error occurred during login")
           setErrorMessage(result.error || "Login failed. Please try again.")
         }
 
-        // If too many failed attempts, suggest password recovery
         if (newAttempts >= MAX_LOGIN_ATTEMPTS) {
           Alert.alert(
             "Too Many Failed Attempts",
@@ -121,12 +149,10 @@ export default function LoginScreen() {
               },
             ],
           )
-          // Reset attempts after showing the alert
           setLoginAttempts(0)
         }
       }
     } catch (error) {
-      // Use console.log instead of console.error
       console.log("Login error:", error)
       Alert.alert("Error", error.message)
       setErrorMessage(error.message)
@@ -136,7 +162,6 @@ export default function LoginScreen() {
   }
 
   return (
-    // background image
     <View style={styles.container}>
       <Image style={styles.backgroundImage} source={require("../assets/image/back.jpg")} />
       <StatusBar style="auto" />
@@ -189,7 +214,7 @@ export default function LoginScreen() {
             value={email}
             onChangeText={(text) => {
               setEmail(text)
-              setErrorMessage("") // Clear error when user types
+              setErrorMessage("")
             }}
             keyboardType="email-address"
             autoCapitalize="none"
@@ -203,7 +228,7 @@ export default function LoginScreen() {
               value={password}
               onChangeText={(text) => {
                 setPassword(text)
-                setErrorMessage("") // Clear error when user types
+                setErrorMessage("")
               }}
             />
 
@@ -240,9 +265,8 @@ export default function LoginScreen() {
   )
 }
 
-// css styling
-const styles = StyleSheet.create({
 
+const styles = StyleSheet.create({
   container: {
     flex: 1,
     justifyContent: "center",
@@ -400,20 +424,3 @@ const styles = StyleSheet.create({
     fontWeight: "500",
   },
 })
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
