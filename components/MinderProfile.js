@@ -392,15 +392,34 @@ function User({}) {
   const navigation = useNavigation()
   const { isDarkmode } = useTheme()
   const [modalVisible, setModalVisible] = useState(false)
+  const [isPaymentmodalVisible, setPaymentModalVisible] = useState(false)
   const [IsLiveGPSOn, setIsLiveGPSOn] = useState(false)
   const toggleSwitch = () => setIsLiveGPSOn((previousState) => !previousState)
   const [selectedCurrency, setSelectedCurrency] = useState({
-    symbol: "💲",
+    symbol: "£",
     name: "Currency",
   })
+
+  const [selectedPayment, setSelectedPayment] = useState({
+    symbols: "💳",
+    names: "Payment",
+  })
+
+  const payCard = [
+    {id: 1, names: 'Visa', symbols:  "💳"},
+    {id: 1, names: 'MasterCard', symbols:  "💳"},
+    {id: 1, names: 'Paypal', symbols:  "💷"},
+    {id: 1, names: 'Voucher', symbols:  "🧾"},
+  ]
+
+  const handleSelectedPayment = (payMethod) => {
+    setSelectedPayment(payMethod)
+    setPaymentModalVisible(false)
+  }
+
   const currencies = [
     { symbol: "￡", name: "GPB" },
-    { symbol: "💲", name: "USD" },
+    { symbol: "﹩", name: "USD" },
     { symbol: "¥", name: "JPY" },
     { symbol: "$", name: "AUD" },
     { symbol: "$", name: "CAD" },
@@ -425,6 +444,46 @@ function User({}) {
 
           <View style={styles.sections}>
             <Text style={[styles.sectionTitle, isDarkmode && styles.darkText]}>Booking Preferences</Text>
+
+              <TouchableOpacity
+              style={[styles.userOptions, isDarkmode && styles.darkUserOptions]}
+              onPress={() => setPaymentModalVisible(true)}
+            >
+              <Ionicons name="wallet-outline" size={24} color={isDarkmode ? "white" : "black"}></Ionicons>
+              <Text style={[styles.optionText, isDarkmode && styles.darkText]}>Payment Method</Text>
+              <Text style={[styles.symbolOptions, isDarkmode && styles.darkText]}>{selectedPayment.symbols}</Text>
+            </TouchableOpacity>
+
+            <Modal
+              visible={isPaymentmodalVisible}
+              animationType="slide"
+              transparent={true}
+              onRequestClose={() => setPaymentModalVisible(false)}
+            >
+              <View style={styles.modalOver}>
+                <View style={[styles.modalContainer, isDarkmode && styles.darkModalContainer]}>
+                  <Text style={[styles.modalTitle, isDarkmode && styles.darkText]}> Select Method</Text>
+
+                  <FlatList
+                    data={payCard}
+                    keyExtractor={(item) => item.names}
+                    renderItem={({ item }) => (
+                      <TouchableOpacity
+                        style={[styles.currencyItem, isDarkmode && styles.darkCurrencyItem]}
+                        onPress={() => handleSelectedPayment(item)}
+                      >
+                        <Text style={[styles.currencyText, isDarkmode && styles.darkText]}>
+                          {item.symbols} {item.names}
+                        </Text>
+                      </TouchableOpacity>
+                    )}
+                  />
+                  <TouchableOpacity style={styles.closeButton} onPress={() => setPaymentModalVisible(false)}>
+                    <Text style={styles.closeButtonText}>Close</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            </Modal>
 
             <TouchableOpacity
               style={[styles.userOptions, isDarkmode && styles.darkUserOptions]}
@@ -489,7 +548,7 @@ function User({}) {
                 <Switch
                   value={IsLiveGPSOn}
                   onValueChange={toggleSwitch}
-                  trackColor={{ false: "#ccc", true: "#A855F7" }}
+                  trackColor={{ false: "#ccc", true: "#1E90FF" }}
                   thumbColor={IsLiveGPSOn ? "#fff" : "#666"}
                 />
               </View>
@@ -736,60 +795,78 @@ const styles = StyleSheet.create({
     fontWeight: "500",
   },
 
+  currencySymbol: {
+    maginLeft: "auto",
+    fontSize: 18,
+    fontWeight: "bold",
+  },
   modalOver: {
     flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
+    justifyContent: "flex-end",
     backgroundColor: "rgba(0,0,0,0.5)",
   },
+
   modalContainer: {
     backgroundColor: "#fff",
-    borderRadius: 10,
     padding: 20,
-    width: "80%",
-    alignItems: "center",
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
   },
+  darkModalContainer: {
+    backgroundColor: "#333",
+  },
+
   modalTitle: {
     fontSize: 20,
-    fontWeight: "600",
-    color: "#333",
-    marginBottom: 15,
-    marginLeft: 50,
-    top: 5,
+    fontWeight: "bold",
+    marginBottom: 10,
   },
-  modalText: {
-    fontSize: 16,
-    color: "#555",
-    marginLeft: 1,
-    marginBottom: 16,
-    textAlign: "center",
-    top: 3,
+
+  currencyItem: {
+    padding: 15,
+    borderBottomColor: "#ddd",
+    borderBottomWidth: 1,
+  },
+  darkCurrencyItem: {
+    borderBottomColor: "#555",
+  },
+  currencyText: {
+    fontSize: 15,
   },
 
   closeButton: {
-    backgroundColor: "#1E90FF",
-    paddingVertical: 12,
-    paddingHorizontal: 24,
-    borderRadius: 16,
-    marginTop: 12,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.3,
-    shadowRadius: 4,
-    elevation: 6,
-    width: "90%",
-    alignItems: "center",
-  },
-
-  addButton: {
-    backgroundColor: "#16A34A",
+    marginTop: 20,
+    alignSelf: "center",
+    backgroundColor: "#007AFF",
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 20,
   },
   closeButtonText: {
+    fontSize: 16,
+    fontWeight: "bold",
     color: "white",
-    fontSize: 15,
-    fontWeight: 600,
+  },
+  symbolOption: {
+    flexDirection: "row",
+    left: 240,
   },
 
+  symbolOptions:{
+    flexDirection: "row",
+    left: 180,
+  },
 
+  editText: {
+    color: "white",
+    fontWeight: "bold",
+  },
+
+  toggleOption: {
+    left: 200,
+  },
+
+  // styling for message
   messageContainer: {
     flex: 1,
     backgroundColor: "white",
@@ -859,15 +936,6 @@ const styles = StyleSheet.create({
   time: {
     fontStyle: "italic",
   },
-
-
-  userContainer: {
-    flex: 1,
-    alignItems: "center",
-    padding: 20,
-    backgroundColor: "#f8f9fa",
-  },
-  profileImage: {},
 
 
   userContainer: {
@@ -1089,7 +1157,7 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   cardsContainer: {
-    marginTop: 20,
+    marginTop: 0,
     flexDirection: "row",
     flexWrap: "wrap",
     justifyContent: "space-between",
