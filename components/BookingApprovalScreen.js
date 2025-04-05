@@ -61,7 +61,7 @@ const styles = StyleSheet.create({
   },
 
   button: {
-    // backgroundColor: '#3498db',
+
     backgroundColor: "#1E90FF",
     paddingVertical: 12,
     paddingHorizontal: 25,
@@ -74,7 +74,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
 
-  // Dark mode styles
+
   darkContainer: {
     backgroundColor: "#121212",
   },
