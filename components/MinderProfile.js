@@ -116,6 +116,11 @@ function HomeScreen() {
     })
   }
 
+  // Force calendar to update when theme changes
+  useEffect(() => {
+    console.log("Theme changed in HomeScreen:", isDarkmode)
+  }, [isDarkmode])
+
   return (
     <ScrollView style={[styles.scrollContainer, isDarkmode && styles.darkmodeContainer]}>
       {/* calender section */}
@@ -123,10 +128,15 @@ function HomeScreen() {
         <Text style={[styles.headings, isDarkmode && styles.darkTextHeader]}>Availability Calendar</Text>
         <View style={[styles.card, isDarkmode && styles.darkCardContainer]}>
           <Calendar
+            key={isDarkmode ? "dark" : "light"} // Force re-render when theme changes
             onDayPress={onDayPress}
             markedDates={combineMarkeddates}
-            style={styles.calender}
+            style={{
+              ...styles.calender,
+              backgroundColor: isDarkmode ? "#333" : "#fff",
+            }}
             theme={{
+              backgroundColor: isDarkmode ? "#333" : "#fff",
               calendarBackground: isDarkmode ? "#333" : "#fff",
               textSectionTitleColor: isDarkmode ? "#fff" : "#000",
               dayTextColor: isDarkmode ? "#fff" : "#000",
@@ -135,6 +145,9 @@ function HomeScreen() {
               monthTextColor: isDarkmode ? "#fff" : "#000",
               selectedDayBackgroundColor: "#1E90FF",
               arrowColor: isDarkmode ? "#fff" : "#000",
+              textDisabledColor: isDarkmode ? "#444" : "#d9e1e8",
+              dotColor: "#1E90FF",
+              selectedDotColor: "#ffffff",
             }}
           />
 
@@ -210,7 +223,6 @@ function HomeScreen() {
     </ScrollView>
   )
 }
-
 
 function Search() {
   const [searchText, setSearchText] = useState("")
@@ -291,7 +303,6 @@ function Search() {
     </GestureHandlerRootView>
   )
 }
-
 
 function Message() {
   const navigation = useNavigation()
@@ -586,9 +597,8 @@ function Settings() {
 export default function MinderProfile() {
   const navigation = useNavigation()
   const colorScheme = useColorScheme()
-  const isDarkmode = colorScheme === "dark"
   const { currentUser } = useAuth()
-  const { isDarkmode: contextDarkMode } = useTheme()
+  const { isDarkmode } = useTheme() // Fixed: use the proper hook
 
   useEffect(() => {
     if (!currentUser) {
@@ -617,23 +627,21 @@ export default function MinderProfile() {
           return <Ionicons name={iconName} size={size} color={color} />
         },
 
-
-        tabBarActiveTintColor: contextDarkMode ? "#EC9706" : "purple",
-        tabBarInactiveTintColor: contextDarkMode ? "lightgrey" : "grey",
+        tabBarActiveTintColor: isDarkmode ? "#EC9706" : "purple",
+        tabBarInactiveTintColor: isDarkmode ? "lightgrey" : "grey",
         tabBarStyle: {
-          backgroundColor: contextDarkMode ? "#1E1E1E" : "#fff",
+          backgroundColor: isDarkmode ? "#1E1E1E" : "#fff",
           height: 60,
           paddingBottom: 5,
         },
 
-
         headerStyle: {
-          backgroundColor: contextDarkMode ? "#121212" : "white",
+          backgroundColor: isDarkmode ? "#121212" : "white",
         },
         headerTitleStyle: {
           fontWeight: "bold",
           fontSize: 20,
-          color: contextDarkMode ? "white" : "black",
+          color: isDarkmode ? "white" : "black",
         },
 
         headerRight: () => (
@@ -781,7 +789,7 @@ const styles = StyleSheet.create({
     fontWeight: 600,
   },
 
-  // message style
+
   messageContainer: {
     flex: 1,
     backgroundColor: "white",
@@ -852,7 +860,16 @@ const styles = StyleSheet.create({
     fontStyle: "italic",
   },
 
-  // css styling for user
+
+  userContainer: {
+    flex: 1,
+    alignItems: "center",
+    padding: 20,
+    backgroundColor: "#f8f9fa",
+  },
+  profileImage: {},
+
+
   userContainer: {
     flex: 1,
     alignItems: "center",
@@ -1138,7 +1155,6 @@ const styles = StyleSheet.create({
     backgroundColor: "#rgba(164, 162, 158, 0.4)",
   },
 
-
   darkmodeContainer: {
     backgroundColor: "#121212",
   },
@@ -1176,9 +1192,6 @@ const styles = StyleSheet.create({
   darkCurrencyItem: {
     borderBottomColor: "#555",
   },
-
 })
-
-
 
 
