@@ -9,10 +9,9 @@ import { useAuth } from "./AuthContext"
 
 const { width, height } = Dimensions.get("window")
 
-// Default region (can be adjusted based on user's location)
 const defaultRegion = {
   latitude: 51.5074,
-  longitude: -0.1278, // London coordinates
+  longitude: -0.1278,
   latitudeDelta: 0.0922,
   longitudeDelta: 0.0421,
 }
@@ -21,13 +20,12 @@ export default function AvailableMinders({ route }) {
   const navigation = useNavigation()
   const { currentUser } = useAuth()
   const [minderData, setMinderData] = useState([])
-  const [viewMode, setViewMode] = useState("map") // "map" or "list"
+  const [viewMode, setViewMode] = useState("map")
   const [selectedMinder, setSelectedMinder] = useState(null)
   const [region, setRegion] = useState(defaultRegion)
   const [loading, setLoading] = useState(true)
   const { onSelectedMinder } = route.params || {}
 
-  // Fetch minders from Firebase
   useEffect(() => {
     const fetchMinders = async () => {
       setLoading(true)
@@ -35,28 +33,24 @@ export default function AvailableMinders({ route }) {
         const database = getDatabase()
         const usersRef = ref(database, 'users')
         
-        // Set up a listener for real-time updates
         const unsubscribe = onValue(usersRef, (snapshot) => {
           if (snapshot.exists()) {
             const usersData = snapshot.val()
             const mindersArray = []
             
-            // Process all users
             Object.keys(usersData).forEach(userId => {
               const userData = usersData[userId]
               
-              // Check if user has location data, hourlyRate, and has enabled location sharing
               if (userData.location && 
                   userData.hourlyRate && 
-                  (userData.locationSharingEnabled !== false)) { // undefined or true is OK
+                  (userData.locationSharingEnabled !== false)) {
                 
                 console.log("Found potential minder:", userData.username || "Unknown", "Type:", userData.userType)
                 
-                // Create a minder object with required fields
                 const minder = {
                   id: userId,
                   name: userData.username || "Unknown Minder",
-                  image: require('../assets/image/minder.png'), // Default image
+                  image: require('../assets/image/minder.png'),
                   price: userData.hourlyRate ? `£${userData.hourlyRate}/hr` : "Price not set",
                   description: userData.bio || "No description available",
                   liked: false,
@@ -66,7 +60,6 @@ export default function AvailableMinders({ route }) {
                     latitude: userData.location.latitude,
                     longitude: userData.location.longitude
                   } : {
-                    // Default to a random position near London if no location
                     latitude: 51.5074 + (Math.random() * 0.02 - 0.01),
                     longitude: -0.1278 + (Math.random() * 0.02 - 0.01)
                   }
@@ -78,7 +71,6 @@ export default function AvailableMinders({ route }) {
             console.log(`Found ${mindersArray.length} minders with location data`)
             setMinderData(mindersArray)
             
-            // If we have minders, center the map on the first one
             if (mindersArray.length > 0) {
               setRegion({
                 latitude: mindersArray[0].coordinate.latitude,
@@ -98,7 +90,7 @@ export default function AvailableMinders({ route }) {
           setLoading(false)
         })
         
-        // Clean up listener on unmount
+
         return () => unsubscribe()
       } catch (error) {
         console.error("Error setting up minders listener:", error)
@@ -117,7 +109,6 @@ export default function AvailableMinders({ route }) {
     navigation.goBack()
   }
 
-  // Function to handle liking a minder
   const toggleLike = (id) => {
     const updatedMinders = minderData.map(minder =>
       minder.i.id === id ? { ...minder, liked: !minder.liked } : minder
@@ -191,7 +182,7 @@ export default function AvailableMinders({ route }) {
     </TouchableOpacity>
   )
 
-  // Render minder info in map callout
+
   const renderMinderCallout = (minder) => (
     <View style={styles.calloutContainer}>
       <Text style={styles.calloutName}>{minder.name}</Text>
@@ -200,7 +191,6 @@ export default function AvailableMinders({ route }) {
     </View>
   )
 
-  // Render loading indicator
   if (loading) {
     return (
       <View style={styles.loadingContainer}>
@@ -210,7 +200,6 @@ export default function AvailableMinders({ route }) {
     )
   }
 
-  // Render empty state if no minders found
   if (minderData.length === 0) {
     return (
       <View style={styles.container}>
