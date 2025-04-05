@@ -394,18 +394,43 @@ function User() {
   const { isDarkmode } = useTheme()
   const { currentUser } = useAuth()
   const [modalVisible, setModalVisible] = useState(false)
+  const [isPaymentmodalVisible, setPaymentModalVisible] = useState(false)
   const [IsLiveGPSOn, setIsLiveGPSOn] = useState(false)
   const [selectedCurrency, setSelectedCurrency] = useState({
-    symbol: "💲",
+    symbol: "£",
     name: "Currency",
   })
+
+
+  const [selectedPayment, setSelectedPayment] = useState({
+    symbols: "💳",
+    names: "Payment",
+  })
+
+  const payCard = [
+    { names: 'Visa', symbols:  "💳"},
+    { names: 'MasterCard', symbols:  "💳"},
+    { names: 'Paypal', symbols:  "💷"},
+    { names: 'Voucher', symbols:  "🧾"},
+  ]
+
+  const handleSelectedPayment = (payMethod) => {
+    setSelectedPayment(payMethod)
+    setPaymentModalVisible(false)
+  }
+
   const currencies = [
     { symbol: "￡", name: "GPB" },
-    { symbol: "💲", name: "USD" },
+    { symbol: "﹩", name: "USD" },
     { symbol: "¥", name: "JPY" },
     { symbol: "$", name: "AUD" },
     { symbol: "$", name: "CAD" },
   ]
+
+  const handleSelectedCurrency = (currency) => {
+    setSelectedCurrency(currency)
+    setModalVisible(false)
+  }
 
 
   useEffect(() => {
@@ -481,10 +506,7 @@ function User() {
     }
   }
 
-  const handleSelectedCurrency = (currency) => {
-    setSelectedCurrency(currency)
-    setModalVisible(false)
-  }
+
 
   return (
     <ScrollView contentContainerStyle={styles.cardsContainer}>
@@ -498,8 +520,49 @@ function User() {
             <Text style={styles.editText}>Edit Profile</Text>
           </TouchableOpacity>
 
-          <View style={styles.sections}>
+        <View style={styles.section}>
             <Text style={[styles.sectionTitle, isDarkmode && styles.darkText]}>Booking Preferences</Text>
+
+             <TouchableOpacity
+                style={[styles.userOptions, isDarkmode && styles.darkUserOptions]}
+                  onPress={() => setPaymentModalVisible(true)}
+                >
+                <Ionicons name="wallet-outline" size={24} color={isDarkmode ? "white" : "black"}></Ionicons>
+                    <Text style={[styles.optionText, isDarkmode && styles.darkText]}>Payment Method</Text>
+                      <Text style={[styles.symbolOptions, isDarkmode && styles.darkText]}>{selectedPayment.symbols}</Text>
+                </TouchableOpacity>
+            
+                  <Modal
+                    visible={isPaymentmodalVisible}
+                    animationType="slide"
+                    transparent={true}
+                    onRequestClose={() => setPaymentModalVisible(false)}
+                  >
+                  <View style={styles.modalOver}>
+                    <View style={[styles.modalContainer, isDarkmode && styles.darkModalContainer]}>
+                      <Text style={[styles.modalTitle, isDarkmode && styles.darkText]}> Select Method</Text>
+            
+                    <FlatList
+                      data={payCard}
+                      keyExtractor={(item) => item.names}
+                      renderItem={({ item }) => (
+                    <TouchableOpacity
+                      style={[styles.currencyItem, isDarkmode && styles.darkCurrencyItem]}
+                        onPress={() => handleSelectedPayment(item)}
+                        >
+                      <Text style={[styles.currencyText, isDarkmode && styles.darkText]}>
+                        {item.symbols} {item.names}
+                      </Text>
+                        </TouchableOpacity>
+                          )}
+                        />
+                      <TouchableOpacity style={styles.closeButton} onPress={() => setPaymentModalVisible(false)}>
+                        <Text style={styles.closeButtonText}>Close</Text>
+                          </TouchableOpacity>
+                          </View>
+                        </View>
+                    </Modal>
+
 
             <TouchableOpacity
               style={[styles.userOptions, isDarkmode && styles.darkUserOptions]}
@@ -561,10 +624,11 @@ function User() {
               <Ionicons name="location-outline" size={24} color={isDarkmode ? "white" : "black"}></Ionicons>
               <Text style={[styles.optionText, isDarkmode && styles.darkText]}>Live GPS</Text>
               <View style={styles.toggleOption}>
+                
                 <Switch
                   value={IsLiveGPSOn}
                   onValueChange={toggleLocationSharing}
-                  trackColor={{ false: "#ccc", true: "#A855F7" }}
+                  trackColor={{ false: "#ccc", true: "#1E90FF" }}
                   thumbColor={IsLiveGPSOn ? "#fff" : "#666"}
                 />
               </View>
