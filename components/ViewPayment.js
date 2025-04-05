@@ -6,6 +6,7 @@ import { Ionicons } from "@expo/vector-icons"
 import { useTheme } from "./ThemeContent"
 import { ScrollView, TextInput } from "react-native-gesture-handler"
 
+
 function ViewPayment({ route, navigation }) {
   const { hourlyRate = 0 } = route.params || {}
   const [activeTab, setActiveTab] = useState("upcoming")
@@ -135,8 +136,9 @@ function ViewPayment({ route, navigation }) {
   return (
     <View style={[styles.container, isDarkmode && styles.darkContainer]}>
       <View style={styles.heading}>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Ionicons name="arrow-back" size={24} color={isDarkmode ? "#fff" : "#333"} style={styles.back_arrow} />
+        <TouchableOpacity onPress={() => 
+          navigation.goBack()}>
+          <Ionicons name="arrow-back" size={24} color={isDarkmode ? "#fff" : "#333"} style={styles.b_arrow} />
         </TouchableOpacity>
 
         <Text style={[styles.headerTitle, isDarkmode && styles.darkText]}>Payment Details</Text>
@@ -542,9 +544,9 @@ const styles = StyleSheet.create({
     padding: 10,
     borderRadius: 50
   },
-  back_arrow:{
-    top:32,
-    marginLeft:10
+  b_arrow:{
+    top:35,
+    marginLeft:15
   },
 })
 export default ViewPayment
