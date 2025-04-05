@@ -18,6 +18,7 @@ import Animated, { FadeInUp } from "react-native-reanimated"
 import { useNavigation } from "@react-navigation/native"
 import { registerUser } from "../firebase/auth"
 import { useAuth } from "./AuthContext"
+import * as Location from 'expo-location'
 import { Menu, Button, Divider, Provider } from 'react-native-paper';
 
 
@@ -27,6 +28,7 @@ export default function SignUpScreen() {
   const [username, setUsername] = useState("")
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
+  const [locationPermissionGranted, setLocationPermissionGranted] = useState(false);
   const [confirmPassword, setConfirmPassword] = useState("")
   const [loading, setLoading] = useState(false)
 
@@ -49,43 +51,108 @@ export default function SignUpScreen() {
     }
   }, [currentUser, userData, navigation])
 
+  useEffect(() => {
+    (async () => {
+      let { status } = await Location.requestForegroundPermissionsAsync();
+      if (status === 'granted') {
+        setLocationPermissionGranted(true);
+        console.log("Location permission granted");
+      } else {
+        console.log("Location permission denied");
+        // You might want to alert the user that location is needed for minders
+      }
+    })();
+  }, []);
+
   const handleSignUp = async () => {
     // Basic validation
     if (!username || !email || !password || !confirmPassword) {
-      Alert.alert("Error", "Please fill in all fields")
-      return
+      Alert.alert("Error", "Please fill in all fields");
+      return;
     }
-
+  
     if (password !== confirmPassword) {
-      Alert.alert("Error", "Passwords do not match")
-      return
+      Alert.alert("Error", "Passwords do not match");
+      return;
     }
-
-    setLoading(true)
+  
+    // Determine user type based on the dropdown selection
+    const userType = role.includes("Minder") ? "Minder" : "Owner";
+    
+    setLoading(true);
     try {
-      console.log(`Attempting to register user: ${email}`)
-      // Register user as an Owner by default
-      const result = await registerUser(email, password, username, "Owner")
-
+      console.log(`Attempting to register user: ${email} as ${userType}`);
+      
+      // Get location if user is a minder and permission is granted
+      let locationData = null;
+      if (userType === "Minder" && locationPermissionGranted) {
+        try {
+          const location = await Location.getCurrentPositionAsync({
+            accuracy: Location.Accuracy.Balanced,
+          });
+          
+          locationData = {
+            latitude: location.coords.latitude,
+            longitude: location.coords.longitude,
+          };
+          console.log("Got location:", locationData);
+        } catch (locationError) {
+          console.log("Error getting location:", locationError);
+          // Continue registration even if location fails
+        }
+      }
+      
+      // Register user with the appropriate type
+      const result = await registerUser(email, password, username, userType);
+  
       if (result.success) {
-        console.log("Registration successful")
-
-        // Navigate directly to OwnerProfile
-        navigation.reset({
-          index: 0,
-          routes: [{ name: "OwnerProfile" }],
-        })
+        console.log("Registration successful");
+        
+        // If this is a minder and we have location data, update their profile
+        if (userType === "Minder" && locationData && result.user) {
+          try {
+            const database = getDatabase();
+            const userRef = ref(database, `users/${result.user.uid}`);
+            
+            // Add minder-specific fields
+            await update(userRef, {
+              location: locationData,
+              hourlyRate: 25, // Default hourly rate
+              rating: 4.5,    // Default rating
+              reviewCount: 0, // Default review count
+              bio: "New pet minder available for your furry friends!"
+            });
+            
+            console.log("Updated minder profile with location");
+          } catch (updateError) {
+            console.log("Error updating minder profile:", updateError);
+            // Continue even if update fails
+          }
+        }
+  
+        // Navigate to the appropriate profile
+        if (userType === "Owner") {
+          navigation.reset({
+            index: 0,
+            routes: [{ name: "OwnerProfile" }],
+          });
+        } else {
+          navigation.reset({
+            index: 0,
+            routes: [{ name: "MinderProfile" }],
+          });
+        }
       } else {
-        console.log("Registration failed:", result.error)
-        Alert.alert("Error", result.error)
+        console.log("Registration failed:", result.error);
+        Alert.alert("Error", result.error);
       }
     } catch (error) {
-      console.error("Registration error:", error)
-      Alert.alert("Error", error.message)
+      console.error("Registration error:", error);
+      Alert.alert("Error", error.message);
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   return (
 

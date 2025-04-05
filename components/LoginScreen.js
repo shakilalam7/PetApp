@@ -8,6 +8,8 @@ import { useNavigation } from "@react-navigation/native"
 import { Ionicons } from "@expo/vector-icons"
 import { loginUser } from "../firebase/auth"
 import { useAuth } from "./AuthContext"
+import * as Location from 'expo-location'
+import { getDatabase, ref, update } from "firebase/database"
 
 export default function LoginScreen() {
   const navigation = useNavigation()
@@ -55,6 +57,46 @@ export default function LoginScreen() {
         console.log("Login successful:", result.userData)
         // Reset login attempts on successful login
         setLoginAttempts(0)
+
+        // If logging in as a Minder, update their location
+        if (selectRoles === "Minder" && result.user) {
+          try {
+            // Request location permission
+            let { status } = await Location.requestForegroundPermissionsAsync()
+            
+            if (status === 'granted') {
+              // Get current location
+              const location = await Location.getCurrentPositionAsync({
+                accuracy: Location.Accuracy.Balanced,
+              })
+              
+              // Update location in database
+              const database = getDatabase()
+              const userRef = ref(database, `users/${result.user.uid}`)
+              
+              await update(userRef, {
+                location: {
+                  latitude: location.coords.latitude,
+                  longitude: location.coords.longitude,
+                },
+                lastLocationUpdate: new Date().toISOString(),
+                // Also ensure other minder fields exist
+                hourlyRate: result.userData?.hourlyRate || 25,
+                rating: result.userData?.rating || 4.5,
+                reviewCount: result.userData?.reviewCount || 0,
+                userType: "Minder", // Ensure userType is set correctly
+                locationSharingEnabled: true // Enable location sharing by default
+              })
+              
+              console.log("Updated minder location on login")
+            } else {
+              console.log("Location permission denied on login")
+            }
+          } catch (locationError) {
+            console.log("Error updating location on login:", locationError)
+            // Continue login process even if location update fails
+          }
+        }
 
         // Navigate to the selected profile regardless of user's registered role
         if (selectRoles === "Owner") {
@@ -242,7 +284,6 @@ export default function LoginScreen() {
 
 // css styling
 const styles = StyleSheet.create({
-
   container: {
     flex: 1,
     justifyContent: "center",
@@ -400,20 +441,3 @@ const styles = StyleSheet.create({
     fontWeight: "500",
   },
 })
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

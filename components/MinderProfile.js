@@ -19,6 +19,8 @@ import { GestureHandlerRootView, Switch, TextInput } from "react-native-gesture-
 import { useTheme } from "./ThemeContent"
 import { useAuth } from "./AuthContext"
 import { Calendar } from "react-native-calendars"
+import * as Location from 'expo-location';
+import { getDatabase, ref, update, get } from "firebase/database";
 
 const Tab = createBottomTabNavigator()
 
@@ -388,42 +390,97 @@ function Message() {
   )
 }
 
-function User({}) {
+function User() {
   const navigation = useNavigation()
   const { isDarkmode } = useTheme()
+  const { currentUser } = useAuth()
   const [modalVisible, setModalVisible] = useState(false)
-  const [isPaymentmodalVisible, setPaymentModalVisible] = useState(false)
   const [IsLiveGPSOn, setIsLiveGPSOn] = useState(false)
-  const toggleSwitch = () => setIsLiveGPSOn((previousState) => !previousState)
   const [selectedCurrency, setSelectedCurrency] = useState({
-    symbol: "£",
+    symbol: "💲",
     name: "Currency",
   })
-
-  const [selectedPayment, setSelectedPayment] = useState({
-    symbols: "💳",
-    names: "Payment",
-  })
-
-  const payCard = [
-    {names: 'Visa', symbols:  "💳"},
-    { names: 'MasterCard', symbols:  "💳"},
-    { names: 'Paypal', symbols:  "💷"},
-    { names: 'Voucher', symbols:  "🧾"},
-  ]
-
-  const handleSelectedPayment = (payMethod) => {
-    setSelectedPayment(payMethod)
-    setPaymentModalVisible(false)
-  }
-
   const currencies = [
     { symbol: "￡", name: "GPB" },
-    { symbol: "﹩", name: "USD" },
+    { symbol: "💲", name: "USD" },
     { symbol: "¥", name: "JPY" },
     { symbol: "$", name: "AUD" },
     { symbol: "$", name: "CAD" },
   ]
+
+  // Load location sharing preference when component mounts
+  useEffect(() => {
+    if (currentUser) {
+      const database = getDatabase()
+      const userRef = ref(database, `users/${currentUser.uid}`)
+      
+      // Get current location sharing preference
+      get(userRef).then((snapshot) => {
+        if (snapshot.exists()) {
+          const userData = snapshot.val()
+          setIsLiveGPSOn(userData.locationSharingEnabled === true)
+        }
+      }).catch(error => {
+        console.log("Error getting location sharing preference:", error)
+      })
+    }
+  }, [currentUser])
+
+  const toggleLocationSharing = (newValue) => {
+    setIsLiveGPSOn(newValue)
+    
+    // Update user preference in database
+    if (currentUser) {
+      const database = getDatabase()
+      const userRef = ref(database, `users/${currentUser.uid}`)
+      
+      update(userRef, {
+        locationSharingEnabled: newValue
+      }).then(() => {
+        console.log("Updated location sharing preference:", newValue)
+        
+        // If turning on, update location immediately
+        if (newValue) {
+          Location.requestForegroundPermissionsAsync().then(({ status }) => {
+            if (status === 'granted') {
+              Location.getCurrentPositionAsync({
+                accuracy: Location.Accuracy.Balanced,
+              }).then(location => {
+                update(userRef, {
+                  location: {
+                    latitude: location.coords.latitude,
+                    longitude: location.coords.longitude,
+                  },
+                  lastLocationUpdate: new Date().toISOString(),
+                })
+                console.log("Updated location after enabling sharing")
+              }).catch(error => {
+                console.log("Error getting location:", error)
+              })
+            } else {
+              Alert.alert(
+                "Location Permission Required", 
+                "To share your location with pet owners, please enable location permissions.",
+                [
+                  { text: "OK" }
+                ]
+              )
+              // Revert the toggle if permission denied
+              setIsLiveGPSOn(false)
+            }
+          }).catch(error => {
+            console.log("Error requesting location permission:", error)
+            // Revert the toggle if there's an error
+            setIsLiveGPSOn(false)
+          })
+        }
+      }).catch(error => {
+        console.log("Error updating location sharing preference:", error)
+        // Revert the toggle if there's an error
+        setIsLiveGPSOn(!newValue)
+      })
+    }
+  }
 
   const handleSelectedCurrency = (currency) => {
     setSelectedCurrency(currency)
@@ -444,46 +501,6 @@ function User({}) {
 
           <View style={styles.sections}>
             <Text style={[styles.sectionTitle, isDarkmode && styles.darkText]}>Booking Preferences</Text>
-
-              <TouchableOpacity
-              style={[styles.userOptions, isDarkmode && styles.darkUserOptions]}
-              onPress={() => setPaymentModalVisible(true)}
-            >
-              <Ionicons name="wallet-outline" size={24} color={isDarkmode ? "white" : "black"}></Ionicons>
-              <Text style={[styles.optionText, isDarkmode && styles.darkText]}>Payment Method</Text>
-              <Text style={[styles.symbolOptions, isDarkmode && styles.darkText]}>{selectedPayment.symbols}</Text>
-            </TouchableOpacity>
-
-            <Modal
-              visible={isPaymentmodalVisible}
-              animationType="slide"
-              transparent={true}
-              onRequestClose={() => setPaymentModalVisible(false)}
-            >
-              <View style={styles.modalOver}>
-                <View style={[styles.modalContainer, isDarkmode && styles.darkModalContainer]}>
-                  <Text style={[styles.modalTitle, isDarkmode && styles.darkText]}> Select Method</Text>
-
-                  <FlatList
-                    data={payCard}
-                    keyExtractor={(item) => item.names}
-                    renderItem={({ item }) => (
-                      <TouchableOpacity
-                        style={[styles.currencyItem, isDarkmode && styles.darkCurrencyItem]}
-                        onPress={() => handleSelectedPayment(item)}
-                      >
-                        <Text style={[styles.currencyText, isDarkmode && styles.darkText]}>
-                          {item.symbols} {item.names}
-                        </Text>
-                      </TouchableOpacity>
-                    )}
-                  />
-                  <TouchableOpacity style={styles.closeButton} onPress={() => setPaymentModalVisible(false)}>
-                    <Text style={styles.closeButtonText}>Close</Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
-            </Modal>
 
             <TouchableOpacity
               style={[styles.userOptions, isDarkmode && styles.darkUserOptions]}
@@ -547,8 +564,8 @@ function User({}) {
               <View style={styles.toggleOption}>
                 <Switch
                   value={IsLiveGPSOn}
-                  onValueChange={toggleSwitch}
-                  trackColor={{ false: "#ccc", true: "#1E90FF" }}
+                  onValueChange={toggleLocationSharing}
+                  trackColor={{ false: "#ccc", true: "#A855F7" }}
                   thumbColor={IsLiveGPSOn ? "#fff" : "#666"}
                 />
               </View>
@@ -664,6 +681,71 @@ export default function MinderProfile() {
       navigation.replace("Login")
     }
   }, [currentUser, navigation])
+
+// Add this to the main MinderProfile component
+  useEffect(() => {
+    let locationSubscription = null;
+    
+    const startLocationTracking = async () => {
+      // Request permissions
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== 'granted') {
+        console.log("Location permission denied");
+        return;
+      }
+      
+      try {
+        // Get user preferences first
+        const database = getDatabase();
+        const userRef = ref(database, `users/${currentUser.uid}`);
+        const snapshot = await get(userRef);
+        
+        if (snapshot.exists()) {
+          const userData = snapshot.val();
+          
+          // Only track location if sharing is enabled
+          if (userData.locationSharingEnabled === true) {
+            // Start watching position
+            locationSubscription = await Location.watchPositionAsync(
+              {
+                accuracy: Location.Accuracy.Balanced,
+                timeInterval: 5 * 60 * 1000, // Update every 5 minutes
+                distanceInterval: 100, // Update if moved by 100 meters
+              },
+              (location) => {
+                // Update location in database
+                update(userRef, {
+                  location: {
+                    latitude: location.coords.latitude,
+                    longitude: location.coords.longitude,
+                  },
+                  lastLocationUpdate: new Date().toISOString(),
+                }).then(() => {
+                  console.log("Updated minder location in background");
+                }).catch(error => {
+                  console.log("Error updating location:", error);
+                });
+              }
+            );
+          }
+        }
+      } catch (error) {
+        console.log("Error setting up location tracking:", error);
+      }
+    };
+    
+    // Only start tracking for logged in users
+    if (currentUser) {
+      startLocationTracking();
+    }
+    
+    // Clean up subscription when component unmounts
+    return () => {
+      if (locationSubscription) {
+        locationSubscription.remove();
+      }
+    };
+  }, [currentUser]);
 
   return (
     <Tab.Navigator
