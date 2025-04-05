@@ -1,15 +1,19 @@
 "use client"
 
-import { View, Text, StyleSheet, TouchableOpacity, FlatList } from "react-native"
+import { View, Text, StyleSheet, TouchableOpacity, FlatList, Modal } from "react-native"
 import { useState } from "react"
 import { Ionicons } from "@expo/vector-icons"
 import { useTheme } from "./ThemeContent"
+import { ScrollView, TextInput } from "react-native-gesture-handler"
 
 function ViewPayment({ route, navigation }) {
   const { hourlyRate = 0 } = route.params || {}
   const [activeTab, setActiveTab] = useState("upcoming")
   const { isDarkmode } = useTheme()
-
+  const [showBot, setshowBot] = useState(false)
+  const [userInput, setUserInput] = useState("")
+  const [chat, setChat] = useState([{id: 1, text: "Hi! How can i help you today.", sender: "bot"},])
+  
   const paymentData = {
     upcoming: [
       {
@@ -66,6 +70,47 @@ function ViewPayment({ route, navigation }) {
     ],
   }
 
+  const handleBot = (input) => {
+    const sInput = input.toLowerCase()
+    
+    if(sInput.includes("not received") || sInput.includes("missing")|| sInput.includes("delay")){
+      return "If you have not received payment, please allow 2-3 business days or contact the team."
+    }
+    else if(sInput.includes("wrong") || sInput.includes("Incorrect")|| sInput.includes("amount")|| sInput.includes("error")){
+      return "If you have not recieved payment, ensure your hours were correctly logged. Still need help Type 'Contact team'."
+    }
+    else if(sInput.includes("not receved") || sInput.includes("missing")|| sInput.includes("delay")){
+      return "If you have not recieved payment, ensure your hours were correctly logged. Still need help Type 'Contact team'."
+    }
+    else if(sInput.includes("contact")){
+      return "Reach the team on 📞 0200 000 00000."
+    }
+    else {
+      return "Please describe your issue or type 'Contact team' "
+    }
+  }
+
+  const handleSend = () => {
+    if(userInput.trim() === "") return
+    
+    const newChat = [... chat, {id: chat.length + 1, text: userInput, sender: "user" },
+      {id: chat.length + 2, text: "...", sender: "bot" }
+    ]
+    setChat (newChat)
+    setUserInput("")
+
+    setTimeout(() => {
+      const reply = handleBot(userInput);
+
+      setChat((prevChat) => {
+        const updateChat = prevChat.filter(msg => msg.text !== "...");
+        return [...updateChat, {id: updateChat.length + 1, text: reply, sender:"bot"}]
+    });
+
+  }, 1000)
+    
+  }
+
   const renderPaymentItem = ({ item }) => (
     <View style={[styles.paymentCard, isDarkmode && styles.darkPaymentCard]}>
       <View style={styles.paymentHeader}>
@@ -91,7 +136,7 @@ function ViewPayment({ route, navigation }) {
     <View style={[styles.container, isDarkmode && styles.darkContainer]}>
       <View style={styles.heading}>
         <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Ionicons name="arrow-back" size={24} color={isDarkmode ? "#fff" : "#333"} />
+          <Ionicons name="arrow-back" size={24} color={isDarkmode ? "#fff" : "#333"} style={styles.back_arrow} />
         </TouchableOpacity>
 
         <Text style={[styles.headerTitle, isDarkmode && styles.darkText]}>Payment Details</Text>
@@ -182,10 +227,44 @@ function ViewPayment({ route, navigation }) {
         {/* Support Section */}
         <View style={styles.supportContainer}>
           <Text style={[styles.supportText, isDarkmode && styles.darkText]}>
-            Need help with payment? <Text style={styles.supportLink}> Contact Support</Text>
+            Need help with payment? <Text style={styles.supportLink} onPress={() => setshowBot(true)}> Contact Support</Text>
           </Text>
         </View>
       </View>
+
+        <Modal
+            visible={showBot}
+            animationType="slide">
+            <View style={[styles.chatContainer, isDarkmode && styles.darkContainer]}>
+              <View style={styles.heading}>
+              <Text style={[styles.headerTitle, isDarkmode && styles.darkText]}>Chat Bot</Text>
+              <TouchableOpacity onPress={() => setshowBot(false)}>
+                <Ionicons name="close" size={24} color={isDarkmode ? "#fff" : "#333"} />
+              </TouchableOpacity>
+              </View>
+
+              <ScrollView style={styles.chatMessages}>
+                {chat.map((msg) =>(
+                <View key={msg.id} style ={msg.sender === "user" ? styles.userMessage: styles.botMessage}>
+                  <Text style ={{color: msg.sender === "user" ? "#fff" : "#333"}}>{msg.text}</Text>
+                </View>
+              ))}
+              </ScrollView>
+
+
+              <View style={styles.chatInputContainer}>
+                <TextInput 
+                style={styles.chatInput}
+                placeholder="Start Typing...."
+                placeholderTextColor='#888'
+                value={userInput}
+                onChangeText={setUserInput}/>
+              <TouchableOpacity onPress={handleSend} style = {styles.sendButton}>
+                <Ionicons name = "send" size={20} color="fff" />
+              </TouchableOpacity>
+              </View>
+            </View>
+          </Modal>   
     </View>
   )
 }
@@ -194,7 +273,7 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     padding: 16,
-    marginTop: 30,
+    marginTop: 0,
   },
   header: {
     flexDirection: "row",
@@ -410,6 +489,62 @@ const styles = StyleSheet.create({
   },
   darkSummaryLabel: {
     color: "#aaa",
+  },
+
+  //chatbot styling
+  chatContainer:{
+    flex: 1,
+    padding: 16,
+    paddingTop: 50,
+  },
+
+  chatMessages:{
+    flex: 1,
+    marginBottom: 30,
+  },
+
+  userMessage:{
+    alignSelf: 'flex-end',
+    backgroundColor: '#1E90FF',
+    padding: 10,
+    borderRadius: 10,
+    marginBottom:8,
+    maxWidth: "80%"
+  },
+
+  botMessage: {
+    alignSelf: 'flex-start',
+    backgroundColor: '#f0f0f0',
+    padding: 10,
+    borderRadius: 10,
+    marginBottom:8,
+    maxWidth: "80%"
+  },
+  chatInputContainer:{
+    flexDirection:'row',
+    alignItems:'center',
+    borderTopWidth:1,
+    borderTopColor: '#ccc',
+    paddingVertical: 8,
+  },
+
+  chatInput:{
+    flex: 1,
+    backgroundColor: '#fff',
+    borderRadius:20,
+    paddingVertical: 20,
+    paddingHorizontal: 16,
+    marginRight: 8
+  },
+  
+  sendButton:{
+    backgroundColor: '#1E90FF',
+    padding: 10,
+    borderRadius: 50
+  },
+  back_arrow:{
+    top:32,
+    marginLeft:10
   },
 })
 export default ViewPayment
