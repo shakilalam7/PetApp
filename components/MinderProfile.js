@@ -406,10 +406,10 @@ function User({}) {
   })
 
   const payCard = [
-    {id: 1, names: 'Visa', symbols:  "💳"},
-    {id: 1, names: 'MasterCard', symbols:  "💳"},
-    {id: 1, names: 'Paypal', symbols:  "💷"},
-    {id: 1, names: 'Voucher', symbols:  "🧾"},
+    {names: 'Visa', symbols:  "💳"},
+    { names: 'MasterCard', symbols:  "💳"},
+    { names: 'Paypal', symbols:  "💷"},
+    { names: 'Voucher', symbols:  "🧾"},
   ]
 
   const handleSelectedPayment = (payMethod) => {
