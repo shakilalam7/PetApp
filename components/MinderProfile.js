@@ -55,7 +55,6 @@ function HomeScreen() {
     setSelectedDate(day.dateString)
     if (activities[day.dateString]) {
       setSelectedActivity(activities[day.dateString])
-      // setModalVisible(true);
     } else {
       setSelectedActivity("No activity scheduled")
     }
@@ -118,7 +117,7 @@ function HomeScreen() {
     })
   }
 
-  // Force calendar to update when theme changes
+
   useEffect(() => {
     console.log("Theme changed in HomeScreen:", isDarkmode)
   }, [isDarkmode])
@@ -130,7 +129,7 @@ function HomeScreen() {
         <Text style={[styles.headings, isDarkmode && styles.darkTextHeader]}>Availability Calendar</Text>
         <View style={[styles.card, isDarkmode && styles.darkCardContainer]}>
           <Calendar
-            key={isDarkmode ? "dark" : "light"} // Force re-render when theme changes
+            key={isDarkmode ? "dark" : "light"}
             onDayPress={onDayPress}
             markedDates={combineMarkeddates}
             style={{
@@ -408,13 +407,13 @@ function User() {
     { symbol: "$", name: "CAD" },
   ]
 
-  // Load location sharing preference when component mounts
+
   useEffect(() => {
     if (currentUser) {
       const database = getDatabase()
       const userRef = ref(database, `users/${currentUser.uid}`)
       
-      // Get current location sharing preference
+
       get(userRef).then((snapshot) => {
         if (snapshot.exists()) {
           const userData = snapshot.val()
@@ -429,7 +428,7 @@ function User() {
   const toggleLocationSharing = (newValue) => {
     setIsLiveGPSOn(newValue)
     
-    // Update user preference in database
+
     if (currentUser) {
       const database = getDatabase()
       const userRef = ref(database, `users/${currentUser.uid}`)
@@ -439,7 +438,7 @@ function User() {
       }).then(() => {
         console.log("Updated location sharing preference:", newValue)
         
-        // If turning on, update location immediately
+
         if (newValue) {
           Location.requestForegroundPermissionsAsync().then(({ status }) => {
             if (status === 'granted') {
@@ -465,18 +464,18 @@ function User() {
                   { text: "OK" }
                 ]
               )
-              // Revert the toggle if permission denied
+
               setIsLiveGPSOn(false)
             }
           }).catch(error => {
             console.log("Error requesting location permission:", error)
-            // Revert the toggle if there's an error
+
             setIsLiveGPSOn(false)
           })
         }
       }).catch(error => {
         console.log("Error updating location sharing preference:", error)
-        // Revert the toggle if there's an error
+
         setIsLiveGPSOn(!newValue)
       })
     }
@@ -674,7 +673,7 @@ export default function MinderProfile() {
   const navigation = useNavigation()
   const colorScheme = useColorScheme()
   const { currentUser } = useAuth()
-  const { isDarkmode } = useTheme() // Fixed: use the proper hook
+  const { isDarkmode } = useTheme()
 
   useEffect(() => {
     if (!currentUser) {
@@ -682,12 +681,11 @@ export default function MinderProfile() {
     }
   }, [currentUser, navigation])
 
-// Add this to the main MinderProfile component
+
   useEffect(() => {
     let locationSubscription = null;
     
     const startLocationTracking = async () => {
-      // Request permissions
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== 'granted') {
         console.log("Location permission denied");
@@ -695,7 +693,6 @@ export default function MinderProfile() {
       }
       
       try {
-        // Get user preferences first
         const database = getDatabase();
         const userRef = ref(database, `users/${currentUser.uid}`);
         const snapshot = await get(userRef);
@@ -703,17 +700,14 @@ export default function MinderProfile() {
         if (snapshot.exists()) {
           const userData = snapshot.val();
           
-          // Only track location if sharing is enabled
           if (userData.locationSharingEnabled === true) {
-            // Start watching position
             locationSubscription = await Location.watchPositionAsync(
               {
                 accuracy: Location.Accuracy.Balanced,
-                timeInterval: 5 * 60 * 1000, // Update every 5 minutes
-                distanceInterval: 100, // Update if moved by 100 meters
+                timeInterval: 5 * 60 * 1000,
+                distanceInterval: 100,
               },
               (location) => {
-                // Update location in database
                 update(userRef, {
                   location: {
                     latitude: location.coords.latitude,
@@ -734,12 +728,10 @@ export default function MinderProfile() {
       }
     };
     
-    // Only start tracking for logged in users
     if (currentUser) {
       startLocationTracking();
     }
     
-    // Clean up subscription when component unmounts
     return () => {
       if (locationSubscription) {
         locationSubscription.remove();
@@ -948,7 +940,6 @@ const styles = StyleSheet.create({
     left: 200,
   },
 
-  // styling for message
   messageContainer: {
     flex: 1,
     backgroundColor: "white",
@@ -1141,7 +1132,6 @@ const styles = StyleSheet.create({
     borderColor: "#CCC",
   },
 
-  // booking section
   bookingContainer: {
     width: "90%",
     backgroundColor: "rgba(182, 179, 179, 0.4)",
@@ -1187,7 +1177,6 @@ const styles = StyleSheet.create({
     flex: 2,
   },
 
-  // searchbar styling
   Search_container: {
     flex: 1,
     backgroundColor: "#F8F5F2",
@@ -1269,7 +1258,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
 
-  // Setting page style
+
   settingsContainer: {
     flex: 1,
     backgroundColor: "#f8f9fa",
