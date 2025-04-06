@@ -1,7 +1,6 @@
 "use client"
 
-import { Alert, AlertTitle, AlertDescription } from "react-native-alert-notification";
-
+import { Alert } from "react-native-alert-notification"
 
 import {
   View,
@@ -234,6 +233,7 @@ function Search() {
   const [searchText, setSearchText] = useState("")
   const navigation = useNavigation()
   const { isDarkmode } = useTheme()
+  const { currentUser } = useAuth()
 
   return (
     <GestureHandlerRootView>
@@ -260,49 +260,60 @@ function Search() {
 
         {/* search cards*/}
         <ScrollView contentContainerStyle={styles.cardsContainer}>
-          <TouchableOpacity style={[styles.searchCard, isDarkmode && styles.darkSearchCard]}>
+          <TouchableOpacity
+            style={[styles.searchCard, isDarkmode && styles.darkSearchCard]}
+            onPress={() => navigation.navigate("MindersEditPage")}
+          >
             <Image style={styles.cardImage} source={require("../assets/image/cute_dog.png")} />
-            <Text style={[styles.cardTitle, isDarkmode && styles.darkText]}> Message</Text>
+            <Text style={[styles.cardTitle, isDarkmode && styles.darkText]}>Edit Profile</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={[styles.searchCard, isDarkmode && styles.darkSearchCard]}>
+          <TouchableOpacity
+            style={[styles.searchCard, isDarkmode && styles.darkSearchCard]}
+            onPress={() => navigation.navigate("Message")}
+          >
             <Image style={styles.cardImage} source={require("../assets/image/cute_dog.png")} />
-            <Text style={[styles.cardTitle, isDarkmode && styles.darkText]}> Vet Check</Text>
+            <Text style={[styles.cardTitle, isDarkmode && styles.darkText]}>Messages</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={[styles.searchCard, isDarkmode && styles.darkSearchCard]}>
+          <TouchableOpacity
+            style={[styles.searchCard, isDarkmode && styles.darkSearchCard]}
+            onPress={() => navigation.navigate("User")}
+          >
             <Image style={styles.cardImage} source={require("../assets/image/cute_dog.png")} />
-            <Text style={[styles.cardTitle, isDarkmode && styles.darkText]}> Review</Text>
+            <Text style={[styles.cardTitle, isDarkmode && styles.darkText]}>Profile</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={[styles.searchCard, isDarkmode && styles.darkSearchCard]}>
+          <TouchableOpacity
+            style={[styles.searchCard, isDarkmode && styles.darkSearchCard]}
+            onPress={() => navigation.navigate("ReadReviews", { minderId: currentUser?.uid || "all" })}
+          >
             <Image style={styles.cardImage} source={require("../assets/image/cute_dog.png")} />
-            <Text style={[styles.cardTitle, isDarkmode && styles.darkText]}> Share Details</Text>
+            <Text style={[styles.cardTitle, isDarkmode && styles.darkText]}>Read Reviews</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={[styles.searchCard, isDarkmode && styles.darkSearchCard]}>
+          <TouchableOpacity
+            style={[styles.searchCard, isDarkmode && styles.darkSearchCard]}
+            onPress={() => navigation.navigate("Settings")}
+          >
             <Image style={styles.cardImage} source={require("../assets/image/cute_dog.png")} />
-            <Text style={[styles.cardTitle, isDarkmode && styles.darkText]}> Review</Text>
+            <Text style={[styles.cardTitle, isDarkmode && styles.darkText]}>Settings</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={[styles.searchCard, isDarkmode && styles.darkSearchCard]}>
+          <TouchableOpacity
+            style={[styles.searchCard, isDarkmode && styles.darkSearchCard]}
+            onPress={() => navigation.navigate("ViewPayment", { hourlyRate: 24 })}
+          >
             <Image style={styles.cardImage} source={require("../assets/image/cute_dog.png")} />
-            <Text style={[styles.cardTitle, isDarkmode && styles.darkText]}> Review</Text>
+            <Text style={[styles.cardTitle, isDarkmode && styles.darkText]}>View Payments</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={[styles.searchCard, isDarkmode && styles.darkSearchCard]}>
+          <TouchableOpacity
+            style={[styles.searchCard, isDarkmode && styles.darkSearchCard]}
+            onPress={() => navigation.navigate("BookingApprovalScreen")}
+          >
             <Image style={styles.cardImage} source={require("../assets/image/cute_dog.png")} />
-            <Text style={[styles.cardTitle, isDarkmode && styles.darkText]}> Review</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity style={[styles.searchCard, isDarkmode && styles.darkSearchCard]}>
-            <Image style={styles.cardImage} source={require("../assets/image/cute_dog.png")} />
-            <Text style={[styles.cardTitle, isDarkmode && styles.darkText]}> Review</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity style={[styles.searchCard, isDarkmode && styles.darkSearchCard]}>
-            <Image style={styles.cardImage} source={require("../assets/image/cute_dog.png")} />
-            <Text style={[styles.cardTitle, isDarkmode && styles.darkText]}> Review</Text>
+            <Text style={[styles.cardTitle, isDarkmode && styles.darkText]}>View Bookings</Text>
           </TouchableOpacity>
         </ScrollView>
       </View>
@@ -1355,6 +1366,4 @@ const styles = StyleSheet.create({
     borderBottomColor: "#555",
   },
 })
-
-
 

@@ -19,7 +19,7 @@ import { createBottomTabNavigator } from "@react-navigation/bottom-tabs"
 import { Ionicons } from "@expo/vector-icons"
 import { GestureHandlerRootView, Switch, TextInput } from "react-native-gesture-handler"
 import { useTheme } from "./ThemeContent"
-import { Appearance } from "react-native" 
+import { Appearance } from "react-native"
 import { useAuth } from "./AuthContext"
 import { getDatabase, ref, onValue, remove } from "firebase/database"
 
@@ -188,13 +188,15 @@ function HomeScreen() {
   // Render booking item with swipe-to-delete
   const renderBookingItem = (booking) => (
     <View key={booking.id} style={[styles.bookingCard, isDarkmode && styles.darkBookingCard]}>
-      <TouchableOpacity 
+      <TouchableOpacity
         style={styles.bookingCardContent}
-        onPress={() => navigation.navigate("BookingScreen", {
-          bookingId: booking.id,
-          viewOnly: true,
-          bookingData: booking,
-        })}
+        onPress={() =>
+          navigation.navigate("BookingScreen", {
+            bookingId: booking.id,
+            viewOnly: true,
+            bookingData: booking,
+          })
+        }
       >
         <View style={styles.bookingInfo}>
           <Text style={[styles.bookingDate, isDarkmode && styles.darkText]}>
@@ -210,8 +212,8 @@ function HomeScreen() {
         <TouchableOpacity
           style={styles.deleteBookingButton}
           onPress={(e) => {
-            e.stopPropagation();
-            handleDeleteBooking(booking.id);
+            e.stopPropagation()
+            handleDeleteBooking(booking.id)
           }}
           disabled={deletingBookingId === booking.id}
         >
@@ -348,20 +350,42 @@ function Search() {
         <ScrollView contentContainerStyle={styles.cardsContainer}>
           <TouchableOpacity
             style={[styles.searchCard, isDarkmode && styles.darkSearchCard]}
+            onPress={() => navigation.navigate("AddPet")}
+          >
+            <Image style={styles.cardImage} source={require("../assets/image/cute_dog.png")} />
+            <Text style={[styles.cardTitle, isDarkmode && styles.darkText]}>Add Pet</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.searchCard, isDarkmode && styles.darkSearchCard]}
+            onPress={() => navigation.navigate("BookingScreen")}
+          >
+            <Image style={styles.cardImage} source={require("../assets/image/cute_dog.png")} />
+            <Text style={[styles.cardTitle, isDarkmode && styles.darkText]}>Add Booking</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.searchCard, isDarkmode && styles.darkSearchCard]}
             onPress={() => navigation.navigate("AvailableMinders")}
           >
             <Image style={styles.cardImage} source={require("../assets/image/cute_dog.png")} />
             <Text style={[styles.cardTitle, isDarkmode && styles.darkText]}>Available Minders</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={[styles.searchCard, isDarkmode && styles.darkSearchCard]}>
+          <TouchableOpacity
+            style={[styles.searchCard, isDarkmode && styles.darkSearchCard]}
+            onPress={() => navigation.navigate("Message")}
+          >
             <Image style={styles.cardImage} source={require("../assets/image/cute_dog.png")} />
-            <Text style={[styles.cardTitle, isDarkmode && styles.darkText]}>Message</Text>
+            <Text style={[styles.cardTitle, isDarkmode && styles.darkText]}>Messages</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={[styles.searchCard, isDarkmode && styles.darkSearchCard]}>
+          <TouchableOpacity
+            style={[styles.searchCard, isDarkmode && styles.darkSearchCard]}
+            onPress={() => navigation.navigate("User")}
+          >
             <Image style={styles.cardImage} source={require("../assets/image/cute_dog.png")} />
-            <Text style={[styles.cardTitle, isDarkmode && styles.darkText]}>Vet Check</Text>
+            <Text style={[styles.cardTitle, isDarkmode && styles.darkText]}>Profile</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -374,34 +398,12 @@ function Search() {
             <Text style={[styles.cardTitle, isDarkmode && styles.darkText]}>Rate Minder</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={[styles.searchCard, isDarkmode && styles.darkSearchCard]}>
+          <TouchableOpacity
+            style={[styles.searchCard, isDarkmode && styles.darkSearchCard]}
+            onPress={() => navigation.navigate("Settings")}
+          >
             <Image style={styles.cardImage} source={require("../assets/image/cute_dog.png")} />
-            <Text style={[styles.cardTitle, isDarkmode && styles.darkText]}>Share Details</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity style={[styles.searchCard, isDarkmode && styles.darkSearchCard]}>
-            <Image style={styles.cardImage} source={require("../assets/image/cute_dog.png")} />
-            <Text style={[styles.cardTitle, isDarkmode && styles.darkText]}>Review</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity style={[styles.searchCard, isDarkmode && styles.darkSearchCard]}>
-            <Image style={styles.cardImage} source={require("../assets/image/cute_dog.png")} />
-            <Text style={[styles.cardTitle, isDarkmode && styles.darkText]}>Review</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity style={[styles.searchCard, isDarkmode && styles.darkSearchCard]}>
-            <Image style={styles.cardImage} source={require("../assets/image/cute_dog.png")} />
-            <Text style={[styles.cardTitle, isDarkmode && styles.darkText]}>Review</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity style={[styles.searchCard, isDarkmode && styles.darkSearchCard]}>
-            <Image style={styles.cardImage} source={require("../assets/image/cute_dog.png")} />
-            <Text style={[styles.cardTitle, isDarkmode && styles.darkText]}>Review</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity style={[styles.searchCard, isDarkmode && styles.darkSearchCard]}>
-            <Image style={styles.cardImage} source={require("../assets/image/cute_dog.png")} />
-            <Text style={[styles.cardTitle, isDarkmode && styles.darkText]}>Review</Text>
+            <Text style={[styles.cardTitle, isDarkmode && styles.darkText]}>Settings</Text>
           </TouchableOpacity>
         </ScrollView>
       </View>
@@ -731,7 +733,6 @@ function Settings() {
         <Ionicons name="chatbubble-ellipses-outline" size={24} color={isDarkmode ? "white" : "black"} />
         <Text style={[styles.optionText, isDarkmode && styles.darkText]}>Feedback</Text>
       </TouchableOpacity>
-
 
       <TouchableOpacity style={[styles.settingsOptions, isDarkmode && styles.darkSettingsOptions]}>
         <Ionicons name="alarm-outline" size={24} color={isDarkmode ? "white" : "black"} />
@@ -1397,3 +1398,4 @@ const styles = StyleSheet.create({
     // Added this style for pet item touchable
   },
 })
+
