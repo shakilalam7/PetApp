@@ -1,12 +1,12 @@
 "use client"
 
-import { View, Text, StyleSheet, FlatList, TouchableOpacity } from "react-native"
+import { View, Text, StyleSheet, FlatList, TouchableOpacity, Alert, SafeAreaView } from "react-native"
 import { useState, useEffect } from "react"
 import { useNavigation } from "@react-navigation/native"
-import { app } from "../firebase/config"
-import { getFirestore, collection, query, where, getDocs, orderBy } from "firebase/firestore"
+import { getDatabase, ref, get } from "firebase/database"
 import { useTheme } from "./ThemeContent"
 import { Ionicons } from "@expo/vector-icons"
+import { useAuth } from "./AuthContext"
 
 export default function ReadReviews({ route }) {
   const { minderId } = route.params || {}
@@ -14,26 +14,52 @@ export default function ReadReviews({ route }) {
   const [loading, setLoading] = useState(true)
   const { isDarkmode } = useTheme()
   const navigation = useNavigation()
+  const { currentUser } = useAuth()
 
   useEffect(() => {
     const fetchReviews = async () => {
       try {
         setLoading(true)
-        const db = getFirestore(app)
-        const reviewsCollection = collection(db, "reviews")
+        console.log("Fetching reviews for minderId:", minderId || "all")
 
-        // Query reviews for this specific minder
-        const q = query(reviewsCollection, where("minderId", "==", minderId || "all"), orderBy("createdAt", "desc"))
+        // Use Realtime Database instead of Firestore
+        const database = getDatabase()
+        if (!database) {
+          throw new Error("Database not initialized")
+        }
 
-        const querySnapshot = await getDocs(q)
-        const reviewsData = querySnapshot.docs.map((doc) => ({
-          id: doc.id,
-          ...doc.data(),
-        }))
+        // Reference to reviews in Realtime Database
+        const reviewsRef = ref(database, "reviews")
 
-        setReviews(reviewsData)
+        // Get all reviews
+        const snapshot = await get(reviewsRef)
+
+        if (snapshot.exists()) {
+          const reviewsData = snapshot.val()
+          const reviewsList = []
+
+          // Convert object to array and filter by minderId if needed
+          Object.keys(reviewsData).forEach((key) => {
+            const review = reviewsData[key]
+            if (!minderId || minderId === "all" || review.minderId === minderId) {
+              reviewsList.push({
+                id: key,
+                ...review,
+                // Convert timestamp to Date if needed
+                createdAt: review.createdAt ? new Date(review.createdAt) : new Date(),
+              })
+            }
+          })
+
+          setReviews(reviewsList)
+          console.log("Reviews loaded successfully:", reviewsList.length)
+        } else {
+          console.log("No reviews found")
+          setReviews([])
+        }
       } catch (error) {
         console.error("Error fetching reviews:", error)
+        Alert.alert("Error", "Failed to load reviews: " + error.message)
       } finally {
         setLoading(false)
       }
@@ -57,9 +83,7 @@ export default function ReadReviews({ route }) {
       <View style={styles.reviewHeader}>
         <Text style={[styles.reviewerName, isDarkmode && styles.darkText]}>{item.ownerName || "Anonymous Owner"}</Text>
         <Text style={[styles.reviewDate, isDarkmode && styles.darkSubText]}>
-          {item.createdAt?.toDate
-            ? item.createdAt.toDate().toLocaleDateString()
-            : new Date(item.createdAt?.seconds * 1000).toLocaleDateString()}
+          {item.createdAt instanceof Date ? item.createdAt.toLocaleDateString() : new Date().toLocaleDateString()}
         </Text>
       </View>
 
@@ -76,53 +100,62 @@ export default function ReadReviews({ route }) {
   }
 
   return (
-    <View style={[styles.container, isDarkmode && styles.darkContainer]}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-          <Ionicons name="arrow-back" size={24} color={isDarkmode ? "#fff" : "#000"} />
-        </TouchableOpacity>
-        <Text style={[styles.headerTitle, isDarkmode && styles.darkText]}>Reviews</Text>
-      </View>
-
-      {loading ? (
-        <View style={styles.loadingContainer}>
-          <Text style={[styles.loadingText, isDarkmode && styles.darkText]}>Loading reviews...</Text>
+    <SafeAreaView style={[styles.safeArea, isDarkmode && styles.darkSafeArea]}>
+      <View style={[styles.container, isDarkmode && styles.darkContainer]}>
+        <View style={styles.header}>
+          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+            <Ionicons name="arrow-back" size={24} color={isDarkmode ? "#fff" : "#000"} />
+          </TouchableOpacity>
+          <Text style={[styles.headerTitle, isDarkmode && styles.darkText]}>Reviews</Text>
         </View>
-      ) : (
-        <>
-          <View style={[styles.summaryCard, isDarkmode && styles.darkSummaryCard]}>
-            <View style={styles.ratingContainer}>
-              <Text style={[styles.averageRating, isDarkmode && styles.darkText]}>{calculateAverageRating()}</Text>
-              {renderStars(Math.round(calculateAverageRating()))}
-            </View>
-            <Text style={[styles.totalReviews, isDarkmode && styles.darkSubText]}>
-              Based on {reviews.length} {reviews.length === 1 ? "review" : "reviews"}
-            </Text>
-          </View>
 
-          {reviews.length > 0 ? (
-            <FlatList
-              data={reviews}
-              renderItem={renderReviewItem}
-              keyExtractor={(item) => item.id}
-              contentContainerStyle={styles.reviewsList}
-            />
-          ) : (
-            <View style={styles.emptyContainer}>
-              <Text style={[styles.emptyText, isDarkmode && styles.darkText]}>No reviews yet for this minder</Text>
+        {loading ? (
+          <View style={styles.loadingContainer}>
+            <Text style={[styles.loadingText, isDarkmode && styles.darkText]}>Loading reviews...</Text>
+          </View>
+        ) : (
+          <View style={styles.contentContainer}>
+            <View style={[styles.summaryCard, isDarkmode && styles.darkSummaryCard]}>
+              <View style={styles.ratingContainer}>
+                <Text style={[styles.averageRating, isDarkmode && styles.darkText]}>{calculateAverageRating()}</Text>
+                {renderStars(Math.round(calculateAverageRating()))}
+              </View>
+              <Text style={[styles.totalReviews, isDarkmode && styles.darkSubText]}>
+                Based on {reviews.length} {reviews.length === 1 ? "review" : "reviews"}
+              </Text>
             </View>
-          )}
-        </>
-      )}
-    </View>
+
+            {reviews.length > 0 ? (
+              <FlatList
+                data={reviews}
+                renderItem={renderReviewItem}
+                keyExtractor={(item) => item.id}
+                contentContainerStyle={styles.reviewsList}
+              />
+            ) : (
+              <View style={styles.emptyContainer}>
+                <Text style={[styles.emptyText, isDarkmode && styles.darkText]}>No reviews yet for this minder</Text>
+              </View>
+            )}
+          </View>
+        )}
+      </View>
+    </SafeAreaView>
   )
 }
 
 const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: "#333",
+  },
+  darkSafeArea: {
+    backgroundColor: "#121212",
+  },
   container: {
     flex: 1,
-    backgroundColor: "#f8f9fa",
-    padding: 16,
+    backgroundColor: "#333",
+    paddingHorizontal: 16,
   },
   darkContainer: {
     backgroundColor: "#121212",
@@ -130,22 +163,38 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
-    marginBottom: 20,
-    paddingTop: 40,
+    paddingTop: 20,
+    paddingBottom: 15,
+    marginBottom: 10,
   },
   backButton: {
     padding: 8,
+    marginRight: 10,
   },
   headerTitle: {
-    fontSize: 20,
+    fontSize: 22,
     fontWeight: "bold",
-    marginLeft: 16,
+    color: "#fff",
+  },
+  contentContainer: {
+    flex: 1,
+    paddingTop: 10,
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingTop: 50,
+  },
+  loadingText: {
+    fontSize: 16,
+    color: "#fff",
   },
   summaryCard: {
-    backgroundColor: "#fff",
+    backgroundColor: "#444",
+    padding: 20,
     borderRadius: 12,
-    padding: 16,
-    marginBottom: 16,
+    marginBottom: 20,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
@@ -161,22 +210,23 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   averageRating: {
-    fontSize: 24,
+    fontSize: 28,
     fontWeight: "bold",
     marginRight: 12,
+    color: "#fff",
   },
   starsContainer: {
     flexDirection: "row",
   },
   totalReviews: {
     fontSize: 14,
-    color: "#666",
+    color: "#aaa",
   },
   reviewsList: {
     paddingBottom: 20,
   },
   reviewCard: {
-    backgroundColor: "#fff",
+    backgroundColor: "#444",
     borderRadius: 12,
     padding: 16,
     marginBottom: 12,
@@ -197,33 +247,17 @@ const styles = StyleSheet.create({
   reviewerName: {
     fontWeight: "bold",
     fontSize: 16,
+    color: "#fff",
   },
   reviewDate: {
-    color: "#666",
+    color: "#aaa",
     fontSize: 14,
   },
   reviewText: {
     marginTop: 8,
     fontSize: 15,
     lineHeight: 22,
-  },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  loadingText: {
-    fontSize: 16,
-  },
-  emptyContainer: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  emptyText: {
-    fontSize: 16,
-    color: "#666",
-    textAlign: "center",
+    color: "#fff",
   },
   darkText: {
     color: "#fff",
@@ -231,5 +265,18 @@ const styles = StyleSheet.create({
   darkSubText: {
     color: "#aaa",
   },
+  emptyContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingTop: 100,
+  },
+  emptyText: {
+    fontSize: 16,
+    color: "#aaa",
+    textAlign: "center",
+  },
 })
+
+
 

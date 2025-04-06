@@ -77,6 +77,7 @@ const BookingApprovalScreen = ({ route, navigation }) => {
             petName: booking.petName,
             service: booking.service,
             date: booking.date,
+            time: booking.time || "Scheduled time",
             createdAt: new Date().toISOString(),
             read: false,
           }

@@ -16,7 +16,7 @@ import { useNavigation } from "@react-navigation/native"
 import { Ionicons } from "@expo/vector-icons"
 import { LinearGradient } from "expo-linear-gradient"
 import MapView, { Marker, Callout } from "react-native-maps"
-import { getDatabase, ref, onValue } from "firebase/database"
+import { getDatabase, ref, get } from "firebase/database"
 import { useAuth } from "./AuthContext"
 
 const { width, height } = Dimensions.get("window")
@@ -43,95 +43,106 @@ export default function AvailableMinders({ route }) {
   useEffect(() => {
     const fetchMinders = async () => {
       setLoading(true)
+
+      // Check if user is authenticated
+      if (!currentUser) {
+        console.error("No authenticated user found")
+        Alert.alert("Authentication Error", "Please log in to view available minders.")
+        setLoading(false)
+        return
+      }
+
       try {
         const database = getDatabase()
+
+        // Use get() instead of onValue for a one-time read
         const usersRef = ref(database, "users")
+        const snapshot = await get(usersRef)
 
-        // Set up a listener for real-time updates
-        const unsubscribe = onValue(
-          usersRef,
-          (snapshot) => {
-            if (snapshot.exists()) {
-              const usersData = snapshot.val()
-              const mindersArray = []
+        if (snapshot.exists()) {
+          const usersData = snapshot.val()
+          const mindersArray = []
 
-              // Process all users
-              Object.keys(usersData).forEach((userId) => {
-                const userData = usersData[userId]
+          // Process all users
+          Object.keys(usersData).forEach((userId) => {
+            const userData = usersData[userId]
 
-                // Check if user has location data, hourlyRate, and has enabled location sharing
-                if (userData.location && userData.hourlyRate && userData.locationSharingEnabled !== false) {
-                  // undefined or true is OK
+            // Check if user has location data, hourlyRate, and has enabled location sharing
+            if (userData.location && userData.hourlyRate && userData.locationSharingEnabled !== false) {
+              // undefined or true is OK
 
-                  console.log("Found potential minder:", userData.username || "Unknown", "Type:", userData.userType)
+              console.log("Found potential minder:", userData.username || "Unknown", "Type:", userData.userType)
 
-                  // Create a minder object with required fields
-                  const minder = {
-                    id: userId,
-                    name: userData.username || "Unknown Minder",
-                    image: require("../assets/image/minder.png"), // Default image
-                    price: userData.hourlyRate ? `£${userData.hourlyRate}/hr` : "Price not set",
-                    description: userData.bio || "No description available",
-                    liked: false,
-                    rating: userData.rating || 4.5,
-                    review: userData.reviewCount || 0,
-                    coordinate: userData.location
-                      ? {
-                          latitude: userData.location.latitude,
-                          longitude: userData.location.longitude,
-                        }
-                      : {
-                          // Default to a random position near London if no location
-                          latitude: 51.5074 + (Math.random() * 0.02 - 0.01),
-                          longitude: -0.1278 + (Math.random() * 0.02 - 0.01),
-                        },
-                  }
-                  mindersArray.push(minder)
-                }
-              })
-
-              console.log(`Found ${mindersArray.length} minders with location data`)
-              setMinderData(mindersArray)
-
-              // If we have minders, center the map on the first one
-              if (mindersArray.length > 0) {
-                setRegion({
-                  latitude: mindersArray[0].coordinate.latitude,
-                  longitude: mindersArray[0].coordinate.longitude,
-                  latitudeDelta: 0.0922,
-                  longitudeDelta: 0.0421,
-                })
+              // Create a minder object with required fields
+              const minder = {
+                id: userId,
+                name: userData.username || "Unknown Minder",
+                image: require("../assets/image/minder.png"), // Default image
+                price: userData.hourlyRate ? `£${userData.hourlyRate}/hr` : "Price not set",
+                description: userData.bio || "No description available",
+                liked: false,
+                rating: userData.rating || 4.5,
+                review: userData.reviewCount || 0,
+                coordinate: userData.location
+                  ? {
+                      latitude: userData.location.latitude,
+                      longitude: userData.location.longitude,
+                    }
+                  : {
+                      // Default to a random position near London if no location
+                      latitude: 51.5074 + (Math.random() * 0.02 - 0.01),
+                      longitude: -0.1278 + (Math.random() * 0.02 - 0.01),
+                    },
               }
-            } else {
-              console.log("No users found in database")
-              setMinderData([])
+              mindersArray.push(minder)
             }
-            setLoading(false)
-          },
-          (error) => {
-            console.error("Error fetching minders:", error)
-            Alert.alert("Error", "Failed to load minders. Please try again.")
-            setLoading(false)
-          },
-        )
+          })
 
-        // Clean up listener on unmount
-        return () => unsubscribe()
+          console.log(`Found ${mindersArray.length} minders with location data`)
+          setMinderData(mindersArray)
+
+          // If we have minders, center the map on the first one
+          if (mindersArray.length > 0) {
+            setRegion({
+              latitude: mindersArray[0].coordinate.latitude,
+              longitude: mindersArray[0].coordinate.longitude,
+              latitudeDelta: 0.0922,
+              longitudeDelta: 0.0421,
+            })
+          }
+        } else {
+          console.log("No users found in database")
+          setMinderData([])
+        }
+        setLoading(false)
       } catch (error) {
-        console.error("Error setting up minders listener:", error)
-        Alert.alert("Error", "Failed to connect to the database.")
+        console.error("Error fetching minders:", error)
+        Alert.alert("Error", "Failed to load minders. Please try again.")
         setLoading(false)
       }
     }
 
     fetchMinders()
-  }, [])
+  }, [currentUser])
 
+  // Handle selecting a minder
   const handleSelectedMinder = (minder) => {
+    console.log("Selected minder in AvailableMinders:", minder.name, minder.id)
+
+    // Call the callback function with the minder data
     if (onSelectedMinder) {
       onSelectedMinder(minder.name, minder.id)
+      console.log("Called onSelectedMinder callback with:", minder.name, minder.id)
+    } else {
+      console.warn("No onSelectedMinder callback provided")
     }
-    navigation.goBack()
+
+    // Navigate directly to BookingScreen instead of using goBack
+    // This ensures we go to the right screen regardless of navigation history
+    navigation.navigate("BookingScreen", {
+      selectedMinderName: minder.name,
+      selectedMinderId: minder.id,
+    })
   }
 
   // Function to handle liking a minder

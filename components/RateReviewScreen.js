@@ -6,15 +6,17 @@ import { useTheme } from "./ThemeContent"
 import { Ionicons } from "@expo/vector-icons"
 
 const RateReviewScreen = ({ route }) => {
-  const { minderId, minderName } = route.params || {} // Receiving minderId from navigation
+  const { minderId, minderName } = route.params || {}
   const navigation = useNavigation()
   const { isDarkmode } = useTheme()
 
+  console.log("RateReviewScreen received minderId:", minderId)
+  console.log("RateReviewScreen received minderName:", minderName)
+
   const handleReviewSubmitted = () => {
-    // Navigate back after a short delay to show the success message
-    setTimeout(() => {
-      navigation.goBack()
-    }, 1500)
+    console.log("Review submitted successfully, navigating back...")
+    // Navigate back immediately after submission
+    navigation.goBack()
   }
 
   return (
@@ -28,7 +30,7 @@ const RateReviewScreen = ({ route }) => {
 
       {minderName && <Text style={[styles.minderName, isDarkmode && styles.darkText]}>{minderName}</Text>}
 
-      <RateReview minderId={minderId} onReviewSubmitted={handleReviewSubmitted} />
+      <RateReview minderId={minderId || "all"} onReviewSubmitted={handleReviewSubmitted} />
     </View>
   )
 }

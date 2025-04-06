@@ -2,8 +2,7 @@
 
 import { useState, useEffect } from "react"
 import { View, Text, StyleSheet, TextInput, TouchableOpacity, Alert } from "react-native"
-import { app } from "../firebase/config"
-import { getFirestore, collection, addDoc } from "firebase/firestore"
+import { getDatabase, ref, push } from "firebase/database"
 import { getAuth } from "firebase/auth"
 import { Ionicons } from "@expo/vector-icons"
 import { useTheme } from "./ThemeContent"
@@ -14,8 +13,7 @@ const RateReview = ({ minderId, onReviewSubmitted }) => {
   const [ownerName, setOwnerName] = useState("")
   const [isSubmitting, setIsSubmitting] = useState(false)
   const { isDarkmode } = useTheme()
-  const db = getFirestore(app)
-  const auth = getAuth(app)
+  const auth = getAuth()
 
   useEffect(() => {
     // Get the current user's name if available
@@ -30,40 +28,44 @@ const RateReview = ({ minderId, onReviewSubmitted }) => {
       return
     }
 
-    if (!minderId) {
-      Alert.alert("Error", "Minder information is missing.")
-      return
-    }
-
     try {
       setIsSubmitting(true)
+      console.log("Starting review submission process...")
 
+      // Create the review data object
       const reviewData = {
-        minderId,
+        minderId: minderId || "all",
         rating,
-        review: review.trim(),
+        review: review.trim() || "No comment provided",
         ownerName: ownerName || "Anonymous",
         ownerId: auth.currentUser?.uid || "anonymous",
-        createdAt: new Date(),
+        createdAt: new Date().toISOString(),
       }
 
-      const docRef = await addDoc(collection(db, "reviews"), reviewData)
+      console.log("Review data prepared:", reviewData)
 
-      console.log("Review submitted with ID: ", docRef.id)
+      // Use Realtime Database instead of Firestore
+      const database = getDatabase()
+      const reviewsRef = ref(database, "reviews")
+
+      // Add the review to the database
+      const newReviewRef = await push(reviewsRef, reviewData)
+      console.log("Review submitted with ID:", newReviewRef.key)
 
       // Clear form
       setRating(0)
       setReview("")
 
+      // Show success message
+      Alert.alert("Review Submitted", "Thank you for your feedback!", [{ text: "OK" }])
+
       // Notify parent component if callback exists
       if (onReviewSubmitted) {
         onReviewSubmitted()
       }
-
-      Alert.alert("Review Submitted", "Thank you for your feedback!", [{ text: "OK" }])
     } catch (error) {
-      console.error("Error submitting review: ", error)
-      Alert.alert("Error", "Failed to submit review. Please try again.")
+      console.error("Error submitting review:", error)
+      Alert.alert("Error", "Failed to submit review. Please try again later.")
     } finally {
       setIsSubmitting(false)
     }
@@ -125,78 +127,82 @@ const RateReview = ({ minderId, onReviewSubmitted }) => {
 
 const styles = StyleSheet.create({
   container: {
-    padding: 16,
+    padding: 20,
     backgroundColor: "#fff",
-    borderRadius: 12,
+    borderRadius: 10,
+    margin: 10,
   },
   darkContainer: {
     backgroundColor: "#333",
   },
   title: {
-    fontSize: 20,
+    fontSize: 22,
     fontWeight: "bold",
-    marginBottom: 16,
+    marginBottom: 15,
+    color: "#333",
     textAlign: "center",
+  },
+  darkText: {
+    color: "#eee",
   },
   ratingContainer: {
     flexDirection: "row",
     justifyContent: "center",
-    marginBottom: 8,
+    marginBottom: 20,
   },
   starButton: {
-    padding: 8,
+    marginHorizontal: 5,
   },
   ratingText: {
+    fontSize: 16,
     textAlign: "center",
     marginBottom: 20,
-    fontSize: 16,
+    color: "#555",
   },
   inputContainer: {
-    backgroundColor: "#f5f5f5",
-    borderRadius: 8,
-    marginBottom: 16,
-    padding: 4,
+    borderWidth: 1,
+    borderColor: "#ccc",
+    borderRadius: 5,
+    marginBottom: 15,
   },
   darkInputContainer: {
+    borderColor: "#666",
     backgroundColor: "#444",
   },
   input: {
-    padding: 12,
     fontSize: 16,
-    minHeight: 120,
+    padding: 10,
+    color: "#333",
   },
   darkInput: {
-    color: "#fff",
+    color: "#eee",
   },
   nameContainer: {
-    backgroundColor: "#f5f5f5",
-    borderRadius: 8,
-    marginBottom: 24,
+    marginBottom: 15,
   },
   nameInput: {
-    padding: 12,
+    borderWidth: 1,
+    borderColor: "#ccc",
+    borderRadius: 5,
+    padding: 10,
     fontSize: 16,
+    color: "#333",
   },
   submitButton: {
-    backgroundColor: "#1E90FF",
-    borderRadius: 8,
-    padding: 16,
+    backgroundColor: "#007BFF",
+    padding: 12,
+    borderRadius: 5,
     alignItems: "center",
   },
   disabledButton: {
-    backgroundColor: "#999",
+    backgroundColor: "#aaa",
   },
   submitButtonText: {
     color: "#fff",
+    fontSize: 18,
     fontWeight: "bold",
-    fontSize: 16,
-  },
-  darkText: {
-    color: "#fff",
   },
 })
 
 export default RateReview
-
-
 

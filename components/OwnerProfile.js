@@ -10,6 +10,7 @@ import {
   useColorScheme,
   Modal,
   FlatList,
+  ActivityIndicator,
 } from "react-native"
 import { useState, useEffect } from "react"
 import { useNavigation } from "@react-navigation/native"
@@ -26,6 +27,123 @@ const Tab = createBottomTabNavigator()
 function HomeScreen() {
   const { isDarkmode } = useTheme()
   const navigation = useNavigation()
+  const { currentUser } = useAuth()
+  const [bookings, setBookings] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [userPets, setUserPets] = useState([])
+  const [loadingPets, setLoadingPets] = useState(true)
+
+  // Fetch user's pets
+  useEffect(() => {
+    if (!currentUser) return
+
+    const fetchUserPets = () => {
+      setLoadingPets(true)
+      const database = getDatabase()
+      const petsRef = ref(database, `users/${currentUser.uid}/pets`)
+
+      onValue(
+        petsRef,
+        (snapshot) => {
+          if (snapshot.exists()) {
+            const petsData = snapshot.val()
+            let petsArray = []
+
+            // Handle both array and object formats
+            if (Array.isArray(petsData)) {
+              petsArray = petsData.filter((pet) => pet !== null)
+            } else {
+              petsArray = Object.keys(petsData).map((key) => ({
+                id: key,
+                ...petsData[key],
+              }))
+            }
+
+            setUserPets(petsArray)
+          } else {
+            // No pets found
+            setUserPets([])
+          }
+          setLoadingPets(false)
+        },
+        (error) => {
+          console.error("Error fetching pets:", error)
+          setLoadingPets(false)
+        },
+      )
+    }
+
+    fetchUserPets()
+  }, [currentUser])
+
+  // Fetch bookings for the current user
+  useEffect(() => {
+    if (!currentUser) return
+
+    const fetchBookings = () => {
+      const database = getDatabase()
+      const bookingsRef = ref(database, "bookings")
+
+      onValue(
+        bookingsRef,
+        (snapshot) => {
+          if (snapshot.exists()) {
+            const bookingsData = snapshot.val()
+            const bookingsList = []
+
+            // Filter bookings for this owner
+            Object.keys(bookingsData).forEach((bookingId) => {
+              const booking = bookingsData[bookingId]
+              if (booking.ownerId === currentUser.uid && booking.status === "approved") {
+                bookingsList.push({
+                  id: bookingId,
+                  ...booking,
+                })
+              }
+            })
+
+            setBookings(bookingsList)
+          } else {
+            setBookings([])
+          }
+          setLoading(false)
+        },
+        (error) => {
+          console.error("Error fetching bookings:", error)
+          setLoading(false)
+        },
+      )
+    }
+
+    fetchBookings()
+  }, [currentUser])
+
+  // Function to render pet items
+  const renderPetItem = (pet, index) => (
+    <TouchableOpacity
+      key={pet.id || index}
+      onPress={() =>
+        navigation.navigate("PetDetails", {
+          petId: pet.id,
+          petName: pet.petName || pet.name,
+          petImage: pet.petImage || pet.image,
+          petAge: pet.petAge || pet.age,
+          petWeight: pet.petWeight || pet.weight,
+          petGender: pet.petGender || pet.gender,
+          petDescription: pet.petDescription || pet.description
+        })
+      }
+      style={styles.viewPetProfile}
+    >
+      <View style={styles.petItem}>
+        <Image
+          style={styles.cardsImage}
+          source={pet.petImage ? { uri: pet.petImage } : require("../assets/image/cute_dog.png")}
+        />
+        <Text style={[styles.cardText, isDarkmode && styles.darkText]}>{pet.petName || pet.name || "Unnamed Pet"}</Text>
+      </View>
+    </TouchableOpacity>
+  )
 
   return (
     <ScrollView style={[styles.scrollContainer, isDarkmode && styles.darkmodeContainer]}>
@@ -34,100 +152,85 @@ function HomeScreen() {
         <View style={[styles.cardContainer, isDarkmode && styles.darkCardContainer]}>
           <Text style={[styles.petzoneText, isDarkmode && styles.darkTextHeader]}>My Pets</Text>
 
-          {/* Pet Card */}
-          <View style={styles.images}>
-            <View style={styles.petRow}>
-              <TouchableOpacity
-                onPress={() =>
-                  navigation.navigate("PetDetails", {
-                    petName: "Simba",
-                    petImage: require("../assets/image/cute_dog.png"),
-                  })
-                }
-                style={styles.viewPetProfile}
-              >
-                <View style={styles.petItem}>
-                  <Image style={styles.cardsImage} source={require("../assets/image/cute_dog.png")} />
-                  <Text style={[styles.cardText, isDarkmode && styles.darkText]}> Simba</Text>
-                </View>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                onPress={() =>
-                  navigation.navigate("PetDetails", {
-                    petName: "Marco",
-                    petImage: require("../assets/image/cute_dog.png"),
-                  })
-                }
-                style={styles.viewPetProfile}
-              >
-                <View style={styles.petItem}>
-                  <Image style={styles.cardsImage} source={require("../assets/image/cute_dog.png")} />
-                  <Text style={[styles.cardText, isDarkmode && styles.darkText]}> Marco</Text>
-                </View>
-              </TouchableOpacity>
+          {/* Pet Cards */}
+          {loadingPets ? (
+            <View style={styles.loadingContainer}>
+              <ActivityIndicator size="large" color="#1E90FF" />
+              <Text style={[styles.loadingText, isDarkmode && styles.darkText]}>Loading pets...</Text>
             </View>
+          ) : (
+            <View style={styles.images}>
+              {userPets.length > 0 ? (
+                <View>
+                  {/* First row of pets */}
+                  <View style={styles.petRow}>
+                    {userPets.slice(0, 2).map((pet, index) => renderPetItem(pet, index))}
+                  </View>
 
-            <View style={styles.petRow}>
-              <TouchableOpacity
-                onPress={() =>
-                  navigation.navigate("PetDetails", {
-                    petName: "Bolt",
-                    petImage: require("../assets/image/cute_dog.png"),
-                  })
-                }
-                style={styles.viewPetProfile}
-              >
-                <View style={styles.petItem}>
-                  <Image style={styles.cardsImage} source={require("../assets/image/cute_dog.png")} />
-                  <Text style={[styles.cardText, isDarkmode && styles.darkText]}> Bolt</Text>
+                  {/* Second row of pets if needed */}
+                  {userPets.length > 2 && (
+                    <View style={styles.petRow}>
+                      {userPets.slice(2, 4).map((pet, index) => renderPetItem(pet, index + 2))}
+                    </View>
+                  )}
                 </View>
-              </TouchableOpacity>
+              ) : (
+                <View style={styles.noPetsContainer}>
+                  <Text style={[styles.noPetsText, isDarkmode && styles.darkText]}>
+                    No pets added yet. Add your first pet!
+                  </Text>
+                </View>
+              )}
 
-              <TouchableOpacity
-                onPress={() =>
-                  navigation.navigate("AddPet", { petName: "Marco", petImage: require("../assets/image/cute_dog.png") })
-                }
-                style={styles.viewPetProfile}
-              >
-                <View style={styles.petItem}>
-                  <Image
-                    style={styles.cardsImage}
-                    source={require("../assets/image/plus-sign-vector-icon-removebg-preview.png")}
-                  />
-                  <Text style={[styles.cardText, isDarkmode && styles.darkText]}> Add more</Text>
-                </View>
-              </TouchableOpacity>
+              {/* Add Pet Button - Always show at the end */}
+              <View style={styles.petRow}>
+                <TouchableOpacity onPress={() => navigation.navigate("AddPet")} style={styles.viewPetProfile}>
+                  <View style={styles.petItem}>
+                    <Image
+                      style={styles.cardsImage}
+                      source={require("../assets/image/plus-sign-vector-icon-removebg-preview.png")}
+                    />
+                    <Text style={[styles.cardText, isDarkmode && styles.darkText]}>Add Pet</Text>
+                  </View>
+                </TouchableOpacity>
+              </View>
             </View>
-          </View>
+          )}
         </View>
 
         <View style={[styles.bookingContainer, isDarkmode && styles.darkCardContainer]}>
           <Text style={[styles.mybookingText, isDarkmode && styles.darkTextHeader]}>My Bookings</Text>
 
-          <View style={[styles.bookingCard, isDarkmode && styles.darkBookingCard]}>
-            <Text style={[styles.bookingDate, isDarkmode && styles.darkText]}>Date </Text>
-            <Text style={[styles.bookingDetail, isDarkmode && styles.darkText]}>Simba: Time </Text>
-          </View>
-
-          <View style={[styles.bookingCard, isDarkmode && styles.darkBookingCard]}>
-            <Text style={[styles.bookingDate, isDarkmode && styles.darkText]}>Date </Text>
-            <Text style={[styles.bookingDetail, isDarkmode && styles.darkText]}>Marco: Time </Text>
-          </View>
-
-          <View style={[styles.bookingCard, isDarkmode && styles.darkBookingCard]}>
-            <Text style={[styles.bookingDate, isDarkmode && styles.darkText]}>Date </Text>
-            <Text style={[styles.bookingDetail, isDarkmode && styles.darkText]}>Marco: Time </Text>
-          </View>
-
-          <View style={[styles.bookingCard, isDarkmode && styles.darkBookingCard]}>
-            <Text style={[styles.bookingDate, isDarkmode && styles.darkText]}>Date </Text>
-            <Text style={[styles.bookingDetail, isDarkmode && styles.darkText]}>Bolt: Time </Text>
-          </View>
+          {bookings.length > 0 ? (
+            bookings.map((booking) => (
+              <TouchableOpacity
+                key={booking.id}
+                style={[styles.bookingCard, isDarkmode && styles.darkBookingCard]}
+                onPress={() =>
+                  navigation.navigate("BookingScreen", {
+                    bookingId: booking.id,
+                    viewOnly: true,
+                    bookingData: booking,
+                  })
+                }
+              >
+                <Text style={[styles.bookingDate, isDarkmode && styles.darkText]}>
+                  Date: {booking.date || "Not specified"}
+                </Text>
+                <Text style={[styles.bookingDetail, isDarkmode && styles.darkText]}>
+                  {booking.petName}: {booking.time || "Scheduled time"}
+                </Text>
+              </TouchableOpacity>
+            ))
+          ) : (
+            <View style={[styles.bookingCard, isDarkmode && styles.darkBookingCard]}>
+              <Text style={[styles.bookingDate, isDarkmode && styles.darkText]}>No approved bookings yet</Text>
+            </View>
+          )}
 
           <TouchableOpacity onPress={() => navigation.navigate("BookingScreen")}>
             <View style={[styles.bookingCard, isDarkmode && styles.darkBookingCard]}>
-              <Text style={[styles.bookingDate, isDarkmode && styles.darkText]}>Add Bookings </Text>
+              <Text style={[styles.bookingDate, isDarkmode && styles.darkText]}>Add Bookings</Text>
             </View>
           </TouchableOpacity>
         </View>
@@ -1154,5 +1257,31 @@ const styles = StyleSheet.create({
   time: {
     fontStyle: "italic",
   },
+
+  // New styles for pet management
+  loadingContainer: {
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 20,
+  },
+  loadingText: {
+    marginTop: 10,
+    fontSize: 16,
+    color: "#64748B",
+  },
+  noPetsContainer: {
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 20,
+  },
+  noPetsText: {
+    fontSize: 16,
+    color: "#64748B",
+    textAlign: "center",
+    marginBottom: 20,
+  },
 })
+
+
+
 

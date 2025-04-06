@@ -1,14 +1,14 @@
 "use client"
 
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Alert } from "react-native"
-import { useState } from "react"
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Alert, Image, Modal } from "react-native"
+import { useState, useEffect } from "react"
 import { useNavigation } from "@react-navigation/native"
 import { Ionicons } from "@expo/vector-icons"
 import { useTheme } from "./ThemeContent"
-import DateTimePicker from "@react-native-community/datetimepicker"
 import { LinearGradient } from "expo-linear-gradient"
-import { getDatabase, ref, push } from "firebase/database"
+import { getDatabase, ref, push, get } from "firebase/database"
 import { useAuth } from "./AuthContext"
+import RateReview from "./RateReview"
 
 const defaultColors = {
   background: "#ffffff",
@@ -28,11 +28,18 @@ const darkColors = {
   primary: "#1E90FF",
 }
 
-export default function BookingScreen() {
+export default function BookingScreen({ route }) {
   const navigate = useNavigation()
   const { isDarkmode = false } = useTheme()
   const colors = isDarkmode ? darkColors : defaultColors
   const { currentUser } = useAuth()
+
+  // Get booking data from route params if available
+  const { bookingId, viewOnly, bookingData } = route.params || { viewOnly: false }
+  const isViewingBooking = viewOnly === true && bookingData !== undefined
+
+  // State for review section
+  const [showReviewSection, setShowReviewSection] = useState(false)
 
   const [name, setName] = useState("")
   const [email, setEmail] = useState("")
@@ -47,8 +54,145 @@ export default function BookingScreen() {
   const [petName, setPetName] = useState("")
   const [isSubmitting, setIsSubmitting] = useState(false)
 
+  // New state for pet selection
+  const [userPets, setUserPets] = useState([])
+  const [showPetSelector, setShowPetSelector] = useState(false)
+  const [selectedPet, setSelectedPet] = useState(null)
+
   const services = ["Dog Walking", "Dog Boarding", "Vet Service", "Grooming"]
   const paymentMethods = ["Credit Card", "Apple Pay", "Google Pay"]
+
+  // Populate form with booking data if viewing an existing booking
+  useEffect(() => {
+    if (isViewingBooking) {
+      // Set service
+      setService(bookingData.service || "")
+
+      // Set minder
+      setMinder(bookingData.minderName || null)
+      setMinderId(bookingData.minderId || null)
+
+      // Set date
+      if (bookingData.date) {
+        const bookingDate = new Date(bookingData.date)
+        if (!isNaN(bookingDate.getTime())) {
+          setDate(bookingDate)
+        }
+      }
+
+      // Set payment method
+      setPaymentMethod(bookingData.paymentMethod || "")
+
+      // Set user details
+      setName(bookingData.ownerName || "")
+      setEmail(bookingData.ownerEmail || "")
+      setPhoneNumber(bookingData.ownerPhone || "")
+
+      // Set pet name
+      setPetName(bookingData.petName || "")
+    }
+  }, [isViewingBooking, bookingData])
+
+  // Fetch user's pets when component mounts
+  useEffect(() => {
+    // Check if we have minder data from navigation params
+    const params = route.params || {}
+    if (params.selectedMinderName && params.selectedMinderId) {
+      console.log("Setting minder from navigation params:", params.selectedMinderName)
+      setMinder(params.selectedMinderName)
+      setMinderId(params.selectedMinderId)
+    }
+
+    if (currentUser) {
+      fetchUserPets()
+
+      // Also fetch user details if available and not viewing a booking
+      if (isViewingBooking !== true) {
+        const database = getDatabase()
+        const userRef = ref(database, `users/${currentUser.uid}`)
+
+        get(userRef)
+          .then((snapshot) => {
+            if (snapshot.exists()) {
+              const userData = snapshot.val()
+              if (userData.username) setName(userData.username)
+              if (userData.email) setEmail(userData.email)
+              if (userData.phoneNumber) setPhoneNumber(userData.phoneNumber)
+            }
+          })
+          .catch((error) => {
+            console.error("Error fetching user data:", error)
+          })
+      }
+    }
+  }, [route.params, isViewingBooking, bookingData, currentUser])
+
+  // Set selected pet when pets are loaded and we're viewing a booking
+  useEffect(() => {
+    if (isViewingBooking && userPets.length > 0 && bookingData.petName) {
+      const matchingPet = userPets.find((pet) => pet.name === bookingData.petName)
+      if (matchingPet) {
+        setSelectedPet(matchingPet)
+      }
+    }
+  }, [userPets, isViewingBooking, bookingData])
+
+  const fetchUserPets = async () => {
+    try {
+      const database = getDatabase()
+      const petsRef = ref(database, `users/${currentUser.uid}/pets`)
+
+      const snapshot = await get(petsRef)
+      if (snapshot.exists()) {
+        const petsData = snapshot.val()
+        let petsArray = []
+
+        // If pets are stored as an object with keys (which is how Firebase stores push() data)
+        if (!Array.isArray(petsData)) {
+          petsArray = Object.keys(petsData).map((key) => ({
+            id: key,
+            name: petsData[key].petName, // Use petName from the data
+            petName: petsData[key].petName,
+            image: petsData[key].petImage ? { uri: petsData[key].petImage } : require("../assets/image/cute_dog.png"),
+            age: petsData[key].petAge,
+            weight: petsData[key].petWeight,
+            gender: petsData[key].petGender,
+            description: petsData[key].petDescription,
+          }))
+        } else {
+          // Handle array format (unlikely with Firebase, but just in case)
+          petsArray = petsData
+            .filter((pet) => pet !== null)
+            .map((pet) => ({
+              id: pet.id || Math.random().toString(),
+              name: pet.petName || pet.name,
+              petName: pet.petName || pet.name,
+              image: pet.petImage ? { uri: pet.petImage } : require("../assets/image/cute_dog.png"),
+              age: pet.petAge || pet.age,
+              weight: pet.petWeight || pet.weight,
+              gender: pet.petGender || pet.gender,
+              description: pet.petDescription || pet.description,
+            }))
+        }
+
+        console.log("Fetched pets:", petsArray)
+        setUserPets(petsArray)
+      } else {
+        console.log("No pets found in database")
+        setUserPets([])
+      }
+    } catch (error) {
+      console.error("Error fetching pets:", error)
+      setUserPets([])
+    }
+  }
+
+  const handleSelectPet = (pet) => {
+    console.log("Selected pet:", pet)
+    setSelectedPet(pet)
+    setPetName(pet.petName || pet.name)
+    setShowPetSelector(false)
+  }
 
   const onConfirmBooking = async () => {
     if (!currentUser) {
@@ -76,8 +220,8 @@ export default function BookingScreen() {
       return
     }
 
-    if (!petName) {
-      Alert.alert("Error", "Please enter your pet's name")
+    if (!selectedPet) {
+      Alert.alert("Error", "Please select a pet")
       return
     }
 
@@ -87,21 +231,31 @@ export default function BookingScreen() {
       const database = getDatabase()
       const bookingsRef = ref(database, "bookings")
 
+      // Make sure we have a valid pet name
+      const petNameToUse = selectedPet.petName || selectedPet.name
+
+      if (!petNameToUse) {
+        throw new Error("Pet name is missing")
+      }
+
       const bookingData = {
         service,
         minderId,
         minderName: minder,
         date: date.toISOString().split("T")[0],
+        time: date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
         paymentMethod,
         ownerName: name,
         ownerEmail: email,
         ownerPhone: phoneNumber,
-        petName,
+        petName: petNameToUse,
+        petId: selectedPet.id,
         ownerId: currentUser.uid,
         status: "pending",
         createdAt: new Date().toISOString(),
       }
 
+      console.log("Creating booking with data:", bookingData)
       await push(bookingsRef, bookingData)
 
       Alert.alert(
@@ -122,9 +276,43 @@ export default function BookingScreen() {
     }
   }
 
-  const handleSelectMinder = (selectedMinder, selectedMinderId) => {
-    setMinder(selectedMinder)
+  // Add this new function to handle the minder selection callback
+  const handleSelectMinder = (selectedMinderName, selectedMinderId) => {
+    console.log("Minder selected in BookingScreen:", selectedMinderName, selectedMinderId)
+    setMinder(selectedMinderName)
     setMinderId(selectedMinderId)
+  }
+
+  const navigateToMinderSelection = () => {
+    console.log("Navigating to minder selection")
+    navigate.navigate("AvailableMinders", {
+      onSelectedMinder: handleSelectMinder,
+    })
+  }
+
+  const handleReviewSubmitted = () => {
+    // Hide review section after submission
+    setShowReviewSection(false)
+
+    // Show success message
+    Alert.alert("Review Submitted", "Thank you for your feedback!", [{ text: "OK" }])
+  }
+
+  const navigateToRateReview = () => {
+    if (bookingData && bookingData.minderId) {
+      console.log("Navigating to rate review with minderId:", bookingData.minderId)
+
+      // Ensure we have valid data before navigating
+      const minderData = {
+        minderId: bookingData.minderId,
+        minderName: bookingData.minderName || "Your Minder",
+      }
+
+      navigate.navigate("RateReviewScreen", minderData)
+    } else {
+      console.error("Missing minder information in booking data")
+      Alert.alert("Error", "Cannot rate minder - missing information")
+    }
   }
 
   return (
@@ -135,9 +323,11 @@ export default function BookingScreen() {
             <Ionicons name="arrow-back" size={24} color={colors.textSecondary} />
           </TouchableOpacity>
           <View style={styles.headerTextContainer}>
-            <Text style={[styles.title, { color: colors.text }]}>Booking an Appointment</Text>
+            <Text style={[styles.title, { color: colors.text }]}>
+              {isViewingBooking ? "Booking Details" : "Booking an Appointment"}
+            </Text>
             <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-              Fill in the details to schedule your pet care
+              {isViewingBooking ? "View your booking information" : "Fill in the details to schedule your pet care"}
             </Text>
           </View>
         </View>
@@ -154,7 +344,8 @@ export default function BookingScreen() {
                     service === item && styles.selectedButton,
                     { backgroundColor: service === item ? colors.primary : colors.card },
                   ]}
-                  onPress={() => setService(item)}
+                  onPress={() => !isViewingBooking && setService(item)}
+                  disabled={isViewingBooking}
                 >
                   <Ionicons
                     name={
@@ -178,8 +369,9 @@ export default function BookingScreen() {
           <View style={styles.section}>
             <Text style={[styles.sectionTitle, { color: colors.text }]}>Select Date & Time</Text>
             <TouchableOpacity
-              onPress={() => setShowDatePicker(true)}
               style={[styles.dateButton, { backgroundColor: colors.card }]}
+              onPress={() => !isViewingBooking && setShowDatePicker(true)}
+              disabled={isViewingBooking}
             >
               <Ionicons name="calendar-outline" size={24} color={colors.textSecondary} />
               <Text style={[styles.dateText, { color: colors.text }]}>
@@ -190,32 +382,15 @@ export default function BookingScreen() {
                   year: "numeric",
                 })}
               </Text>
-              <Ionicons name="chevron-forward" size={24} color={colors.textSecondary} />
             </TouchableOpacity>
-
-            {showDatePicker && (
-              <DateTimePicker
-                value={date}
-                mode="date"
-                display="spinner"
-                onChange={(event, selectedDate) => {
-                  setShowDatePicker(false)
-                  if (selectedDate) setDate(selectedDate)
-                }}
-                themeVariant={isDarkmode ? "dark" : "light"}
-              />
-            )}
           </View>
 
           <View style={styles.section}>
             <Text style={[styles.sectionTitle, { color: colors.text }]}>Choose a minder</Text>
             <TouchableOpacity
-              onPress={() =>
-                navigate.navigate("AvailableMinders", {
-                  onSelectedMinder: (minderName, id) => handleSelectMinder(minderName, id),
-                })
-              }
               style={[styles.minderButton, { backgroundColor: colors.card }]}
+              onPress={() => !isViewingBooking && navigateToMinderSelection()}
+              disabled={isViewingBooking}
             >
               {minder ? (
                 <View style={styles.minderSelected}>
@@ -227,22 +402,28 @@ export default function BookingScreen() {
               ) : (
                 <Text style={[styles.minderPlaceholder, { color: colors.textSecondary }]}>Select a minder</Text>
               )}
-              <Ionicons name="chevron-forward" size={20} color={colors.textSecondary} />
             </TouchableOpacity>
           </View>
 
           <View style={styles.section}>
             <Text style={[styles.sectionTitle, { color: colors.text }]}>Pet Information</Text>
-            <View style={[styles.inputContainer, { backgroundColor: colors.card }]}>
+            <TouchableOpacity
+              style={[styles.petSelectorButton, { backgroundColor: colors.card }]}
+              onPress={() => !isViewingBooking && setShowPetSelector(true)}
+              disabled={isViewingBooking}
+            >
               <Ionicons name="paw-outline" size={20} color={colors.textSecondary} />
-              <TextInput
-                style={[styles.input, { color: colors.text }]}
-                placeholder="Pet Name"
-                placeholderTextColor={colors.textSecondary}
-                value={petName}
-                onChangeText={setPetName}
-              />
-            </View>
+              {selectedPet ? (
+                <View style={styles.selectedPetContainer}>
+                  <Image source={selectedPet.image} style={styles.selectedPetImage} />
+                  <Text style={[styles.selectedPetName, { color: colors.text }]}>{selectedPet.name}</Text>
+                </View>
+              ) : petName ? (
+                <Text style={[styles.selectedPetName, { color: colors.text, marginLeft: 10 }]}>{petName}</Text>
+              ) : (
+                <Text style={[styles.petPlaceholder, { color: colors.textSecondary }]}>Select a pet</Text>
+              )}
+            </TouchableOpacity>
           </View>
 
           <View style={styles.section}>
@@ -254,7 +435,8 @@ export default function BookingScreen() {
                 placeholder="Full Name"
                 placeholderTextColor={colors.textSecondary}
                 value={name}
-                onChangeText={setName}
+                onChangeText={(text) => !isViewingBooking && setName(text)}
+                editable={!isViewingBooking}
               />
             </View>
 
@@ -265,8 +447,8 @@ export default function BookingScreen() {
                 placeholder="Email"
                 placeholderTextColor={colors.textSecondary}
                 value={email}
-                onChangeText={setEmail}
-                keyboardType="email-address"
+                onChangeText={(text) => !isViewingBooking && setEmail(text)}
+                editable={!isViewingBooking}
               />
             </View>
 
@@ -277,8 +459,8 @@ export default function BookingScreen() {
                 placeholder="Phone Number"
                 placeholderTextColor={colors.textSecondary}
                 value={phoneNumber}
-                onChangeText={setPhoneNumber}
-                keyboardType="phone-pad"
+                onChangeText={(text) => !isViewingBooking && setPhoneNumber(text)}
+                editable={!isViewingBooking}
               />
             </View>
           </View>
@@ -294,7 +476,8 @@ export default function BookingScreen() {
                     paymentMethod === item && styles.selectedPaymentButton,
                     { backgroundColor: paymentMethod === item ? colors.primary : colors.card },
                   ]}
-                  onPress={() => setPaymentMethod(item)}
+                  onPress={() => !isViewingBooking && setPaymentMethod(item)}
+                  disabled={isViewingBooking}
                 >
                   <Ionicons
                     name={item === "Credit Card" ? "card" : item === "Apple Pay" ? "logo-apple" : "logo-google"}
@@ -309,22 +492,94 @@ export default function BookingScreen() {
             </View>
           </View>
 
-          <TouchableOpacity
-            style={[styles.confirmButton, isSubmitting && styles.disabledButton]}
-            onPress={onConfirmBooking}
-            disabled={isSubmitting}
-          >
-            <LinearGradient
-              colors={["#1E90FF", "blue"]}
-              style={styles.gradient}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-            >
-              <Text style={styles.confirmText}>{isSubmitting ? "Submitting..." : "Confirm Booking"}</Text>
-            </LinearGradient>
-          </TouchableOpacity>
+          {/* Action buttons */}
+          <View style={styles.actionButtonsContainer}>
+            {isViewingBooking ? (
+              <>
+                <TouchableOpacity style={styles.actionButton} onPress={() => navigate.goBack()}>
+                  <LinearGradient
+                    colors={["#1E90FF", "blue"]}
+                    style={styles.gradient}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                  >
+                    <Text style={styles.actionButtonText}>Back to Bookings</Text>
+                  </LinearGradient>
+                </TouchableOpacity>
+
+                <TouchableOpacity style={styles.actionButton} onPress={navigateToRateReview}>
+                  <LinearGradient
+                    colors={["#4CAF50", "#2E7D32"]}
+                    style={styles.gradient}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                  >
+                    <Text style={styles.actionButtonText}>Rate Minder</Text>
+                  </LinearGradient>
+                </TouchableOpacity>
+              </>
+            ) : (
+              <>
+                <TouchableOpacity style={styles.actionButton} onPress={() => navigate.goBack()}>
+                  <LinearGradient
+                    colors={["#F44336", "#D32F2F"]}
+                    style={styles.gradient}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                  >
+                    <Text style={styles.actionButtonText}>Cancel</Text>
+                  </LinearGradient>
+                </TouchableOpacity>
+
+                <TouchableOpacity style={styles.actionButton} onPress={onConfirmBooking} disabled={isSubmitting}>
+                  <LinearGradient
+                    colors={["#4CAF50", "#2E7D32"]}
+                    style={styles.gradient}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                  >
+                    <Text style={styles.actionButtonText}>{isSubmitting ? "Submitting..." : "Confirm Booking"}</Text>
+                  </LinearGradient>
+                </TouchableOpacity>
+              </>
+            )}
+          </View>
+
+          {/* Review section (toggled by Rate Minder button) */}
+          {showReviewSection && (
+            <View style={styles.reviewSection}>
+              <RateReview minderId={bookingData?.minderId} onReviewSubmitted={handleReviewSubmitted} />
+            </View>
+          )}
         </View>
       </View>
+
+      {/* Pet Selector Modal */}
+      <Modal
+        visible={showPetSelector}
+        transparent={true}
+        animationType="slide"
+        onRequestClose={() => setShowPetSelector(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.petSelectorModal, { backgroundColor: colors.background }]}>
+            <View style={styles.modalHeader}>
+              <Text style={[styles.modalTitle, { color: colors.text }]}>Select a Pet</Text>
+              <TouchableOpacity onPress={() => setShowPetSelector(false)}>
+                <Ionicons name="close" size={24} color={colors.text} />
+              </TouchableOpacity>
+            </View>
+            <View style={styles.petsGrid}>
+              {userPets.map((pet) => (
+                <TouchableOpacity key={pet.id} style={styles.petItem} onPress={() => handleSelectPet(pet)}>
+                  <Image source={pet.image} style={styles.petImage} />
+                  <Text style={[styles.petName, { color: colors.text }]}>{pet.name}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+        </View>
+      </Modal>
     </ScrollView>
   )
 }
@@ -439,6 +694,81 @@ const styles = StyleSheet.create({
   minderPlaceholder: {
     fontSize: 14,
   },
+  petSelectorButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    padding: 12,
+    borderRadius: 10,
+    justifyContent: "flex-start",
+  },
+  selectedPetContainer: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    marginLeft: 10,
+  },
+  selectedPetImage: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    marginRight: 10,
+  },
+  selectedPetName: {
+    fontSize: 14,
+    fontWeight: "500",
+  },
+  petPlaceholder: {
+    flex: 1,
+    marginLeft: 10,
+    fontSize: 14,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.5)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  petSelectorModal: {
+    width: "90%",
+    maxHeight: "80%",
+    borderRadius: 15,
+    padding: 20,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 3.84,
+    elevation: 5,
+  },
+  modalHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 20,
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontWeight: "bold",
+  },
+  petsGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-around",
+  },
+  petItem: {
+    width: "45%",
+    alignItems: "center",
+    marginBottom: 20,
+  },
+  petImage: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    marginBottom: 8,
+  },
+  petName: {
+    fontSize: 16,
+    fontWeight: "500",
+  },
   inputContainer: {
     flexDirection: "row",
     alignItems: "center",
@@ -473,24 +803,32 @@ const styles = StyleSheet.create({
   selectedPaymentButton: {
     borderWidth: 0.2,
   },
-  confirmButton: {
-    borderRadius: 10,
+  actionButtonsContainer: {
+    flexDirection: "row",
+    justifyContent: "space-between",
     marginTop: 20,
-    overflow: "hidden",
   },
-  disabledButton: {
-    opacity: 0.7,
+  actionButton: {
+    flex: 1,
+    borderRadius: 10,
+    overflow: "hidden",
+    marginHorizontal: 5,
   },
   gradient: {
     padding: 14,
-    flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
   },
-  confirmText: {
+  actionButtonText: {
     color: "white",
     fontWeight: "bold",
     fontSize: 16,
+  },
+  reviewSection: {
+    marginTop: 20,
+    backgroundColor: "#f5f5f5",
+    borderRadius: 10,
+    padding: 16,
   },
 })
 

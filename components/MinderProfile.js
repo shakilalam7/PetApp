@@ -1,5 +1,8 @@
 "use client"
 
+import { Alert, AlertTitle, AlertDescription } from "react-native-alert-notification";
+
+
 import {
   View,
   Text,
@@ -27,6 +30,7 @@ const Tab = createBottomTabNavigator()
 function HomeScreen() {
   const { isDarkmode } = useTheme()
   const navigation = useNavigation()
+  const { currentUser } = useAuth()
   const [selectedDate, setSelectedDate] = useState(null)
   const [modalVisible, setModalVisible] = useState(false)
   const [selectedActivity, setSelectedActivity] = useState("")
@@ -847,6 +851,7 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.2,
     shadowRadius: 4,
     elevation: 5,
+
     padding: 20,
   },
 
@@ -1350,4 +1355,6 @@ const styles = StyleSheet.create({
     borderBottomColor: "#555",
   },
 })
+
+
 
