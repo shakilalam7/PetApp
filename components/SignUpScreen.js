@@ -37,7 +37,7 @@ export default function SignUpScreen() {
   const openMenu = () => setVisible(true);
   const closeMenu = () => setVisible(false);
 
-
+  // Check if user is already logged in
   useEffect(() => {
     if (currentUser && userData) {
       console.log("User already logged in, redirecting to profile")
@@ -59,11 +59,13 @@ export default function SignUpScreen() {
         console.log("Location permission granted");
       } else {
         console.log("Location permission denied");
+        // You might want to alert the user that location is needed for minders
       }
     })();
   }, []);
 
   const handleSignUp = async () => {
+    // Basic validation
     if (!username || !email || !password || !confirmPassword) {
       Alert.alert("Error", "Please fill in all fields");
       return;
@@ -74,12 +76,14 @@ export default function SignUpScreen() {
       return;
     }
   
+    // Determine user type based on the dropdown selection
     const userType = role.includes("Minder") ? "Minder" : "Owner";
     
     setLoading(true);
     try {
       console.log(`Attempting to register user: ${email} as ${userType}`);
       
+      // Get location if user is a minder and permission is granted
       let locationData = null;
       if (userType === "Minder" && locationPermissionGranted) {
         try {
@@ -94,33 +98,39 @@ export default function SignUpScreen() {
           console.log("Got location:", locationData);
         } catch (locationError) {
           console.log("Error getting location:", locationError);
+          // Continue registration even if location fails
         }
       }
       
+      // Register user with the appropriate type
       const result = await registerUser(email, password, username, userType);
   
       if (result.success) {
         console.log("Registration successful");
         
+        // If this is a minder and we have location data, update their profile
         if (userType === "Minder" && locationData && result.user) {
           try {
             const database = getDatabase();
             const userRef = ref(database, `users/${result.user.uid}`);
             
+            // Add minder-specific fields
             await update(userRef, {
               location: locationData,
-              hourlyRate: 25,
-              rating: 0,
-              reviewCount: 0,
-              bio: "New pet minder available!"
+              hourlyRate: 25, // Default hourly rate
+              rating: 4.5,    // Default rating
+              reviewCount: 0, // Default review count
+              bio: "New pet minder available for your furry friends!"
             });
             
             console.log("Updated minder profile with location");
           } catch (updateError) {
             console.log("Error updating minder profile:", updateError);
+            // Continue even if update fails
           }
         }
   
+        // Navigate to the appropriate profile
         if (userType === "Owner") {
           navigation.reset({
             index: 0,
@@ -361,7 +371,7 @@ title: {
     right: 25
   },
 
-
+  //or Text in between the Register ans Signup text
   orText:{
     left: 190,
     top: 135,
@@ -369,7 +379,7 @@ title: {
     fontSize: '20'
 },
 
-
+// dropdown styling
   dropdownContainer:{
     alignItems: 'center',
     marginBottom: 20,

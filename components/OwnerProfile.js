@@ -10,6 +10,8 @@ import {
   useColorScheme,
   Modal,
   FlatList,
+  ActivityIndicator,
+  Alert,
 } from "react-native"
 import { useState, useEffect } from "react"
 import { useNavigation } from "@react-navigation/native"
@@ -17,14 +19,222 @@ import { createBottomTabNavigator } from "@react-navigation/bottom-tabs"
 import { Ionicons } from "@expo/vector-icons"
 import { GestureHandlerRootView, Switch, TextInput } from "react-native-gesture-handler"
 import { useTheme } from "./ThemeContent"
-import { Appearance } from "react-native" // Import Appearance
+import { Appearance } from "react-native" 
 import { useAuth } from "./AuthContext"
+import { getDatabase, ref, onValue, remove } from "firebase/database"
 
 const Tab = createBottomTabNavigator()
 
 function HomeScreen() {
   const { isDarkmode } = useTheme()
   const navigation = useNavigation()
+  const { currentUser } = useAuth()
+  const [bookings, setBookings] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [userPets, setUserPets] = useState([])
+  const [loadingPets, setLoadingPets] = useState(true)
+  const [deletingBookingId, setDeletingBookingId] = useState(null)
+
+  // Fetch user's pets
+  useEffect(() => {
+    if (!currentUser) return
+
+    const fetchUserPets = () => {
+      setLoadingPets(true)
+      const database = getDatabase()
+      const petsRef = ref(database, `users/${currentUser.uid}/pets`)
+
+      onValue(
+        petsRef,
+        (snapshot) => {
+          if (snapshot.exists()) {
+            const petsData = snapshot.val()
+            let petsArray = []
+
+            // Handle both array and object formats
+            if (Array.isArray(petsData)) {
+              petsArray = petsData.filter((pet) => pet !== null)
+            } else {
+              petsArray = Object.keys(petsData).map((key) => ({
+                id: key,
+                ...petsData[key],
+              }))
+            }
+
+            setUserPets(petsArray)
+          } else {
+            // No pets found
+            setUserPets([])
+          }
+          setLoadingPets(false)
+        },
+        (error) => {
+          console.error("Error fetching pets:", error)
+          setLoadingPets(false)
+        },
+      )
+    }
+
+    fetchUserPets()
+  }, [currentUser])
+
+  // Fetch bookings for the current user
+  useEffect(() => {
+    if (!currentUser) return
+
+    const fetchBookings = () => {
+      const database = getDatabase()
+      const bookingsRef = ref(database, "bookings")
+
+      onValue(
+        bookingsRef,
+        (snapshot) => {
+          if (snapshot.exists()) {
+            const bookingsData = snapshot.val()
+            const bookingsList = []
+
+            // Filter bookings for this owner
+            Object.keys(bookingsData).forEach((bookingId) => {
+              const booking = bookingsData[bookingId]
+              if (booking.ownerId === currentUser.uid) {
+                bookingsList.push({
+                  id: bookingId,
+                  ...booking,
+                })
+              }
+            })
+
+            setBookings(bookingsList)
+          } else {
+            setBookings([])
+          }
+          setLoading(false)
+        },
+        (error) => {
+          console.error("Error fetching bookings:", error)
+          setLoading(false)
+        },
+      )
+    }
+
+    fetchBookings()
+  }, [currentUser])
+
+  // Function to handle booking deletion
+  const handleDeleteBooking = (bookingId) => {
+    Alert.alert("Delete Booking", "Are you sure you want to delete this booking?", [
+      {
+        text: "Cancel",
+        style: "cancel",
+      },
+      {
+        text: "Delete",
+        style: "destructive",
+        onPress: () => confirmDeleteBooking(bookingId),
+      },
+    ])
+  }
+
+  const confirmDeleteBooking = async (bookingId) => {
+    if (!currentUser) {
+      Alert.alert("Error", "You must be logged in to delete a booking")
+      return
+    }
+
+    try {
+      setDeletingBookingId(bookingId)
+      const database = getDatabase()
+      const bookingRef = ref(database, `bookings/${bookingId}`)
+
+      await remove(bookingRef)
+
+      // Booking will be removed from the list automatically due to the onValue listener
+      Alert.alert("Success", "Booking has been deleted")
+    } catch (error) {
+      console.error("Error deleting booking:", error)
+      Alert.alert("Error", "Failed to delete booking. Please try again.")
+    } finally {
+      setDeletingBookingId(null)
+    }
+  }
+
+  // Function to render pet items
+  const renderPetItem = (pet, index) => (
+    <TouchableOpacity
+      key={pet.id || index}
+      onPress={() =>
+        navigation.navigate("PetDetails", {
+          petId: pet.id,
+          petName: pet.petName || pet.name,
+          petImage: pet.petImage || pet.image,
+          petAge: pet.petAge || pet.age,
+          petWeight: pet.petWeight || pet.weight,
+          petGender: pet.petGender || pet.gender,
+          petDescription: pet.petDescription || pet.description,
+        })
+      }
+      style={styles.viewPetProfile}
+    >
+      <View style={styles.petItem}>
+        <Image
+          style={styles.cardsImage}
+          source={pet.petImage ? { uri: pet.petImage } : require("../assets/image/cute_dog.png")}
+        />
+        <Text style={[styles.cardText, isDarkmode && styles.darkText]}>{pet.petName || pet.name || "Unnamed Pet"}</Text>
+      </View>
+    </TouchableOpacity>
+  )
+
+  // Render booking item with swipe-to-delete
+  const renderBookingItem = (booking) => (
+    <View key={booking.id} style={[styles.bookingCard, isDarkmode && styles.darkBookingCard]}>
+      <TouchableOpacity 
+        style={styles.bookingCardContent}
+        onPress={() => navigation.navigate("BookingScreen", {
+          bookingId: booking.id,
+          viewOnly: true,
+          bookingData: booking,
+        })}
+      >
+        <View style={styles.bookingInfo}>
+          <Text style={[styles.bookingDate, isDarkmode && styles.darkText]}>
+            Date: {booking.date || "Not specified"}
+          </Text>
+          <Text style={[styles.bookingDetail, isDarkmode && styles.darkText]}>
+            {booking.petName}: {booking.time || "Scheduled time"}
+          </Text>
+          <Text style={[styles.bookingStatus, getStatusStyle(booking.status)]}>
+            Status: {booking.status ? booking.status.charAt(0).toUpperCase() + booking.status.slice(1) : "Pending"}
+          </Text>
+        </View>
+        <TouchableOpacity
+          style={styles.deleteBookingButton}
+          onPress={(e) => {
+            e.stopPropagation();
+            handleDeleteBooking(booking.id);
+          }}
+          disabled={deletingBookingId === booking.id}
+        >
+          {deletingBookingId === booking.id ? (
+            <ActivityIndicator size="small" color="#FF3B30" />
+          ) : (
+            <Ionicons name="trash-outline" size={20} color="#FF3B30" />
+          )}
+        </TouchableOpacity>
+      </TouchableOpacity>
+    </View>
+  )
+
+  // Helper function to get status style
+  const getStatusStyle = (status) => {
+    if (status === "approved") {
+      return [styles.statusText, styles.approvedStatus]
+    } else if (status === "declined") {
+      return [styles.statusText, styles.declinedStatus]
+    } else {
+      return [styles.statusText, styles.pendingStatus]
+    }
+  }
 
   return (
     <ScrollView style={[styles.scrollContainer, isDarkmode && styles.darkmodeContainer]}>
@@ -33,100 +243,71 @@ function HomeScreen() {
         <View style={[styles.cardContainer, isDarkmode && styles.darkCardContainer]}>
           <Text style={[styles.petzoneText, isDarkmode && styles.darkTextHeader]}>My Pets</Text>
 
-          {/* Pet Card */}
-          <View style={styles.images}>
-            <View style={styles.petRow}>
-              <TouchableOpacity
-                onPress={() =>
-                  navigation.navigate("PetDetails", {
-                    petName: "Simba",
-                    petImage: require("../assets/image/cute_dog.png"),
-                  })
-                }
-                style={styles.viewPetProfile}
-              >
-                <View style={styles.petItem}>
-                  <Image style={styles.cardsImage} source={require("../assets/image/cute_dog.png")} />
-                  <Text style={[styles.cardText, isDarkmode && styles.darkText]}> Simba</Text>
-                </View>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                onPress={() =>
-                  navigation.navigate("PetDetails", {
-                    petName: "Marco",
-                    petImage: require("../assets/image/cute_dog.png"),
-                  })
-                }
-                style={styles.viewPetProfile}
-              >
-                <View style={styles.petItem}>
-                  <Image style={styles.cardsImage} source={require("../assets/image/cute_dog.png")} />
-                  <Text style={[styles.cardText, isDarkmode && styles.darkText]}> Marco</Text>
-                </View>
-              </TouchableOpacity>
+          {/* Pet Cards */}
+          {loadingPets ? (
+            <View style={styles.loadingContainer}>
+              <ActivityIndicator size="large" color="#1E90FF" />
+              <Text style={[styles.loadingText, isDarkmode && styles.darkText]}>Loading pets...</Text>
             </View>
+          ) : (
+            <View style={styles.images}>
+              {userPets.length > 0 ? (
+                <View>
+                  {/* First row of pets */}
+                  <View style={styles.petRow}>
+                    {userPets.slice(0, 2).map((pet, index) => renderPetItem(pet, index))}
+                  </View>
 
-            <View style={styles.petRow}>
-              <TouchableOpacity
-                onPress={() =>
-                  navigation.navigate("PetDetails", {
-                    petName: "Bolt",
-                    petImage: require("../assets/image/cute_dog.png"),
-                  })
-                }
-                style={styles.viewPetProfile}
-              >
-                <View style={styles.petItem}>
-                  <Image style={styles.cardsImage} source={require("../assets/image/cute_dog.png")} />
-                  <Text style={[styles.cardText, isDarkmode && styles.darkText]}> Bolt</Text>
+                  {/* Second row of pets if needed */}
+                  {userPets.length > 2 && (
+                    <View style={styles.petRow}>
+                      {userPets.slice(2, 4).map((pet, index) => renderPetItem(pet, index + 2))}
+                    </View>
+                  )}
                 </View>
-              </TouchableOpacity>
+              ) : (
+                <View style={styles.noPetsContainer}>
+                  <Text style={[styles.noPetsText, isDarkmode && styles.darkText]}>
+                    No pets added yet. Add your first pet!
+                  </Text>
+                </View>
+              )}
 
-              <TouchableOpacity
-                onPress={() =>
-                  navigation.navigate("AddPet", { petName: "Marco", petImage: require("../assets/image/cute_dog.png") })
-                }
-                style={styles.viewPetProfile}
-              >
-                <View style={styles.petItem}>
-                  <Image
-                    style={styles.cardsImage}
-                    source={require("../assets/image/plus-sign-vector-icon-removebg-preview.png")}
-                  />
-                  <Text style={[styles.cardText, isDarkmode && styles.darkText]}> Add more</Text>
-                </View>
-              </TouchableOpacity>
+              {/* Add Pet Button - Always show at the end */}
+              <View style={styles.petRow}>
+                <TouchableOpacity onPress={() => navigation.navigate("AddPet")} style={styles.viewPetProfile}>
+                  <View style={styles.petItem}>
+                    <Image
+                      style={styles.cardsImage}
+                      source={require("../assets/image/plus-sign-vector-icon-removebg-preview.png")}
+                    />
+                    <Text style={[styles.cardText, isDarkmode && styles.darkText]}>Add Pet</Text>
+                  </View>
+                </TouchableOpacity>
+              </View>
             </View>
-          </View>
+          )}
         </View>
 
         <View style={[styles.bookingContainer, isDarkmode && styles.darkCardContainer]}>
           <Text style={[styles.mybookingText, isDarkmode && styles.darkTextHeader]}>My Bookings</Text>
 
-          <View style={[styles.bookingCard, isDarkmode && styles.darkBookingCard]}>
-            <Text style={[styles.bookingDate, isDarkmode && styles.darkText]}>Date </Text>
-            <Text style={[styles.bookingDetail, isDarkmode && styles.darkText]}>Simba: Time </Text>
-          </View>
-
-          <View style={[styles.bookingCard, isDarkmode && styles.darkBookingCard]}>
-            <Text style={[styles.bookingDate, isDarkmode && styles.darkText]}>Date </Text>
-            <Text style={[styles.bookingDetail, isDarkmode && styles.darkText]}>Marco: Time </Text>
-          </View>
-
-          <View style={[styles.bookingCard, isDarkmode && styles.darkBookingCard]}>
-            <Text style={[styles.bookingDate, isDarkmode && styles.darkText]}>Date </Text>
-            <Text style={[styles.bookingDetail, isDarkmode && styles.darkText]}>Marco: Time </Text>
-          </View>
-
-          <View style={[styles.bookingCard, isDarkmode && styles.darkBookingCard]}>
-            <Text style={[styles.bookingDate, isDarkmode && styles.darkText]}>Date </Text>
-            <Text style={[styles.bookingDetail, isDarkmode && styles.darkText]}>Bolt: Time </Text>
-          </View>
+          {loading ? (
+            <View style={styles.loadingContainer}>
+              <ActivityIndicator size="large" color="#1E90FF" />
+              <Text style={[styles.loadingText, isDarkmode && styles.darkText]}>Loading bookings...</Text>
+            </View>
+          ) : bookings.length > 0 ? (
+            bookings.map((booking) => renderBookingItem(booking))
+          ) : (
+            <View style={[styles.bookingCard, isDarkmode && styles.darkBookingCard]}>
+              <Text style={[styles.bookingDate, isDarkmode && styles.darkText]}>No bookings yet</Text>
+            </View>
+          )}
 
           <TouchableOpacity onPress={() => navigation.navigate("BookingScreen")}>
             <View style={[styles.bookingCard, isDarkmode && styles.darkBookingCard]}>
-              <Text style={[styles.bookingDate, isDarkmode && styles.darkText]}>Add Bookings </Text>
+              <Text style={[styles.bookingDate, isDarkmode && styles.darkText]}>Add Booking</Text>
             </View>
           </TouchableOpacity>
         </View>
@@ -134,7 +315,6 @@ function HomeScreen() {
     </ScrollView>
   )
 }
-
 
 function Search() {
   const [searchText, setSearchText] = useState("")
@@ -184,9 +364,14 @@ function Search() {
             <Text style={[styles.cardTitle, isDarkmode && styles.darkText]}>Vet Check</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={[styles.searchCard, isDarkmode && styles.darkSearchCard]}>
+          <TouchableOpacity
+            style={[styles.searchCard, isDarkmode && styles.darkSearchCard]}
+            onPress={() =>
+              navigation.navigate("RateReviewScreen", { minderId: "sample-minder-id", minderName: "Rate Your Minder" })
+            }
+          >
             <Image style={styles.cardImage} source={require("../assets/image/cute_dog.png")} />
-            <Text style={[styles.cardTitle, isDarkmode && styles.darkText]}>Review</Text>
+            <Text style={[styles.cardTitle, isDarkmode && styles.darkText]}>Rate Minder</Text>
           </TouchableOpacity>
 
           <TouchableOpacity style={[styles.searchCard, isDarkmode && styles.darkSearchCard]}>
@@ -262,7 +447,6 @@ function Message() {
     },
   ]
 
-
   const filteredMessage = messageData.filter(
     (item) =>
       item.name.toLowerCase().includes(searchText.toLowerCase()) ||
@@ -327,10 +511,10 @@ function User({}) {
   })
 
   const payCard = [
-    { names: 'Visa', symbols:  "💳"},
-    { names: 'MasterCard', symbols:  "💳"},
-    { names: 'Paypal', symbols:  "💷"},
-    { names: 'Voucher', symbols:  "🧾"},
+    { names: "Visa", symbols: "💳" },
+    { names: "MasterCard", symbols: "💳" },
+    { names: "Paypal", symbols: "💷" },
+    { names: "Voucher", symbols: "🧾" },
   ]
 
   const handleSelectedPayment = (payMethod) => {
@@ -366,46 +550,45 @@ function User({}) {
           <View style={styles.section}>
             <Text style={[styles.sectionTitle, isDarkmode && styles.darkText]}>Booking Preferences</Text>
 
-             <TouchableOpacity
-                style={[styles.userOptions, isDarkmode && styles.darkUserOptions]}
-                  onPress={() => setPaymentModalVisible(true)}
-                >
-                <Ionicons name="wallet-outline" size={24} color={isDarkmode ? "white" : "black"}></Ionicons>
-                    <Text style={[styles.optionText, isDarkmode && styles.darkText]}>Payment Method</Text>
-                      <Text style={[styles.symbolOptions, isDarkmode && styles.darkText]}>{selectedPayment.symbols}</Text>
-                </TouchableOpacity>
-            
-                  <Modal
-                    visible={isPaymentmodalVisible}
-                    animationType="slide"
-                    transparent={true}
-                    onRequestClose={() => setPaymentModalVisible(false)}
-                  >
-                  <View style={styles.modalOver}>
-                    <View style={[styles.modalContainer, isDarkmode && styles.darkModalContainer]}>
-                      <Text style={[styles.modalTitle, isDarkmode && styles.darkText]}> Select Method</Text>
-            
-                    <FlatList
-                      data={payCard}
-                      keyExtractor={(item) => item.names}
-                      renderItem={({ item }) => (
-                    <TouchableOpacity
-                      style={[styles.currencyItem, isDarkmode && styles.darkCurrencyItem]}
-                        onPress={() => handleSelectedPayment(item)}
-                        >
-                      <Text style={[styles.currencyText, isDarkmode && styles.darkText]}>
-                        {item.symbols} {item.names}
-                      </Text>
-                        </TouchableOpacity>
-                          )}
-                        />
-                      <TouchableOpacity style={styles.closeButton} onPress={() => setPaymentModalVisible(false)}>
-                        <Text style={styles.closeButtonText}>Close</Text>
-                          </TouchableOpacity>
-                          </View>
-                        </View>
-                    </Modal>
+            <TouchableOpacity
+              style={[styles.userOptions, isDarkmode && styles.darkUserOptions]}
+              onPress={() => setPaymentModalVisible(true)}
+            >
+              <Ionicons name="wallet-outline" size={24} color={isDarkmode ? "white" : "black"}></Ionicons>
+              <Text style={[styles.optionText, isDarkmode && styles.darkText]}>Payment Method</Text>
+              <Text style={[styles.symbolOptions, isDarkmode && styles.darkText]}>{selectedPayment.symbols}</Text>
+            </TouchableOpacity>
 
+            <Modal
+              visible={isPaymentmodalVisible}
+              animationType="slide"
+              transparent={true}
+              onRequestClose={() => setPaymentModalVisible(false)}
+            >
+              <View style={styles.modalOver}>
+                <View style={[styles.modalContainer, isDarkmode && styles.darkModalContainer]}>
+                  <Text style={[styles.modalTitle, isDarkmode && styles.darkText]}> Select Method</Text>
+
+                  <FlatList
+                    data={payCard}
+                    keyExtractor={(item) => item.names}
+                    renderItem={({ item }) => (
+                      <TouchableOpacity
+                        style={[styles.currencyItem, isDarkmode && styles.darkCurrencyItem]}
+                        onPress={() => handleSelectedPayment(item)}
+                      >
+                        <Text style={[styles.currencyText, isDarkmode && styles.darkText]}>
+                          {item.symbols} {item.names}
+                        </Text>
+                      </TouchableOpacity>
+                    )}
+                  />
+                  <TouchableOpacity style={styles.closeButton} onPress={() => setPaymentModalVisible(false)}>
+                    <Text style={styles.closeButtonText}>Close</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            </Modal>
 
             <TouchableOpacity
               style={[styles.userOptions, isDarkmode && styles.darkUserOptions]}
@@ -549,6 +732,7 @@ function Settings() {
         <Text style={[styles.optionText, isDarkmode && styles.darkText]}>Feedback</Text>
       </TouchableOpacity>
 
+
       <TouchableOpacity style={[styles.settingsOptions, isDarkmode && styles.darkSettingsOptions]}>
         <Ionicons name="alarm-outline" size={24} color={isDarkmode ? "white" : "black"} />
         <Text style={[styles.optionText, isDarkmode && styles.darkText]}>Reminder</Text>
@@ -593,6 +777,33 @@ export default function OwnerProfile() {
   const { currentUser } = useAuth()
   const { isDarkmode: contextDarkMode } = useTheme()
 
+  const [notifications, setNotifications] = useState([])
+
+  useEffect(() => {
+    if (!currentUser) return
+
+    const database = getDatabase()
+    const notificationsRef = ref(database, `notifications/${currentUser.uid}`)
+
+    const unsubscribe = onValue(notificationsRef, (snapshot) => {
+      if (snapshot.exists()) {
+        const notificationsData = snapshot.val()
+        const notificationsList = Object.keys(notificationsData).map((key) => ({
+          id: key,
+          ...notificationsData[key],
+        }))
+
+        // Filter for unread notifications
+        const unreadNotifications = notificationsList.filter((notification) => !notification.read)
+        setNotifications(unreadNotifications)
+      } else {
+        setNotifications([])
+      }
+    })
+
+    return () => unsubscribe()
+  }, [currentUser])
+
   useEffect(() => {
     if (!currentUser) {
       navigation.replace("Login")
@@ -619,7 +830,10 @@ export default function OwnerProfile() {
 
           return <Ionicons name={iconName} size={size} color={color} />
         },
-
+        tabBarBadge: route.name === "Home" && notifications.length > 0 ? notifications.length : null,
+        tabBarBadgeStyle: {
+          backgroundColor: "#1E90FF",
+        },
 
         tabBarActiveTintColor: contextDarkMode ? "#EC9706" : "purple",
         tabBarInactiveTintColor: contextDarkMode ? "lightgrey" : "grey",
@@ -628,7 +842,6 @@ export default function OwnerProfile() {
           height: 60,
           paddingBottom: 5,
         },
-
 
         headerStyle: {
           backgroundColor: contextDarkMode ? "#121212" : "white",
@@ -761,6 +974,16 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
 
+  bookingCardContent: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+
+  bookingInfo: {
+    flex: 1,
+  },
+
   darkBookingCard: {
     backgroundColor: "#B86E00",
   },
@@ -774,6 +997,31 @@ const styles = StyleSheet.create({
   bookingDetail: {
     fontSize: 16,
     color: "#666",
+  },
+
+  bookingStatus: {
+    fontSize: 14,
+    marginTop: 5,
+  },
+
+  statusText: {
+    fontWeight: "bold",
+  },
+
+  approvedStatus: {
+    color: "#4CAF50",
+  },
+
+  pendingStatus: {
+    color: "#FFA500",
+  },
+
+  declinedStatus: {
+    color: "#F44336",
+  },
+
+  deleteBookingButton: {
+    padding: 8,
   },
 
   scrollContainer: {
@@ -1041,7 +1289,7 @@ const styles = StyleSheet.create({
     left: 240,
   },
 
-  symbolOptions:{
+  symbolOptions: {
     flexDirection: "row",
     left: 180,
   },
@@ -1123,10 +1371,29 @@ const styles = StyleSheet.create({
     fontStyle: "italic",
   },
 
-
+  // New styles for pet management
+  loadingContainer: {
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 20,
+  },
+  loadingText: {
+    marginTop: 10,
+    fontSize: 16,
+    color: "#64748B",
+  },
+  noPetsContainer: {
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 20,
+  },
+  noPetsText: {
+    fontSize: 16,
+    color: "#64748B",
+    textAlign: "center",
+    marginBottom: 20,
+  },
+  viewPetProfile: {
+    // Added this style for pet item touchable
+  },
 })
-
-
-
-
-

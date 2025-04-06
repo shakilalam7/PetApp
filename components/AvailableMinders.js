@@ -1,17 +1,30 @@
+"use client"
+
 import { useState, useEffect } from "react"
-import { View, Text, StyleSheet, TextInput, TouchableOpacity, Image, Alert, FlatList, Modal, Dimensions, ActivityIndicator } from "react-native"
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  Image,
+  Alert,
+  FlatList,
+  Dimensions,
+  ActivityIndicator,
+} from "react-native"
 import { useNavigation } from "@react-navigation/native"
 import { Ionicons } from "@expo/vector-icons"
 import { LinearGradient } from "expo-linear-gradient"
 import MapView, { Marker, Callout } from "react-native-maps"
-import { getDatabase, ref, get, onValue } from "firebase/database"
+import { getDatabase, ref, get } from "firebase/database"
 import { useAuth } from "./AuthContext"
 
 const { width, height } = Dimensions.get("window")
 
+// Default region (can be adjusted based on user's location)
 const defaultRegion = {
   latitude: 51.5074,
-  longitude: -0.1278,
+  longitude: -0.1278, // London coordinates
   latitudeDelta: 0.0922,
   longitudeDelta: 0.0421,
 }
@@ -20,111 +33,130 @@ export default function AvailableMinders({ route }) {
   const navigation = useNavigation()
   const { currentUser } = useAuth()
   const [minderData, setMinderData] = useState([])
-  const [viewMode, setViewMode] = useState("map")
+  const [viewMode, setViewMode] = useState("map") // "map" or "list"
   const [selectedMinder, setSelectedMinder] = useState(null)
   const [region, setRegion] = useState(defaultRegion)
   const [loading, setLoading] = useState(true)
   const { onSelectedMinder } = route.params || {}
 
+  // Fetch minders from Firebase
   useEffect(() => {
     const fetchMinders = async () => {
       setLoading(true)
+
+      // Check if user is authenticated
+      if (!currentUser) {
+        console.error("No authenticated user found")
+        Alert.alert("Authentication Error", "Please log in to view available minders.")
+        setLoading(false)
+        return
+      }
+
       try {
         const database = getDatabase()
-        const usersRef = ref(database, 'users')
-        
-        const unsubscribe = onValue(usersRef, (snapshot) => {
-          if (snapshot.exists()) {
-            const usersData = snapshot.val()
-            const mindersArray = []
-            
-            Object.keys(usersData).forEach(userId => {
-              const userData = usersData[userId]
-              
-              if (userData.location && 
-                  userData.hourlyRate && 
-                  (userData.locationSharingEnabled !== false)) {
-                
-                console.log("Found potential minder:", userData.username || "Unknown", "Type:", userData.userType)
-                
-                const minder = {
-                  id: userId,
-                  name: userData.username || "Unknown Minder",
-                  image: require('../assets/image/minder.png'),
-                  price: userData.hourlyRate ? `£${userData.hourlyRate}/hr` : "Price not set",
-                  description: userData.bio || "No description available",
-                  liked: false,
-                  rating: userData.rating || 4.5,
-                  review: userData.reviewCount || 0,
-                  coordinate: userData.location ? {
-                    latitude: userData.location.latitude,
-                    longitude: userData.location.longitude
-                  } : {
-                    latitude: 51.5074 + (Math.random() * 0.02 - 0.01),
-                    longitude: -0.1278 + (Math.random() * 0.02 - 0.01)
-                  }
-                }
-                mindersArray.push(minder)
-              }
-            })
-            
-            console.log(`Found ${mindersArray.length} minders with location data`)
-            setMinderData(mindersArray)
-            
-            if (mindersArray.length > 0) {
-              setRegion({
-                latitude: mindersArray[0].coordinate.latitude,
-                longitude: mindersArray[0].coordinate.longitude,
-                latitudeDelta: 0.0922,
-                longitudeDelta: 0.0421,
-              })
-            }
-          } else {
-            console.log("No users found in database")
-            setMinderData([])
-          }
-          setLoading(false)
-        }, (error) => {
-          console.error("Error fetching minders:", error)
-          Alert.alert("Error", "Failed to load minders. Please try again.")
-          setLoading(false)
-        })
-        
 
-        return () => unsubscribe()
+        // Use get() instead of onValue for a one-time read
+        const usersRef = ref(database, "users")
+        const snapshot = await get(usersRef)
+
+        if (snapshot.exists()) {
+          const usersData = snapshot.val()
+          const mindersArray = []
+
+          // Process all users
+          Object.keys(usersData).forEach((userId) => {
+            const userData = usersData[userId]
+
+            // Check if user has location data, hourlyRate, and has enabled location sharing
+            if (userData.location && userData.hourlyRate && userData.locationSharingEnabled !== false) {
+              // undefined or true is OK
+
+              console.log("Found potential minder:", userData.username || "Unknown", "Type:", userData.userType)
+
+              // Create a minder object with required fields
+              const minder = {
+                id: userId,
+                name: userData.username || "Unknown Minder",
+                image: require("../assets/image/minder.png"), // Default image
+                price: userData.hourlyRate ? `£${userData.hourlyRate}/hr` : "Price not set",
+                description: userData.bio || "No description available",
+                liked: false,
+                rating: userData.rating || 4.5,
+                review: userData.reviewCount || 0,
+                coordinate: userData.location
+                  ? {
+                      latitude: userData.location.latitude,
+                      longitude: userData.location.longitude,
+                    }
+                  : {
+                      // Default to a random position near London if no location
+                      latitude: 51.5074 + (Math.random() * 0.02 - 0.01),
+                      longitude: -0.1278 + (Math.random() * 0.02 - 0.01),
+                    },
+              }
+              mindersArray.push(minder)
+            }
+          })
+
+          console.log(`Found ${mindersArray.length} minders with location data`)
+          setMinderData(mindersArray)
+
+          // If we have minders, center the map on the first one
+          if (mindersArray.length > 0) {
+            setRegion({
+              latitude: mindersArray[0].coordinate.latitude,
+              longitude: mindersArray[0].coordinate.longitude,
+              latitudeDelta: 0.0922,
+              longitudeDelta: 0.0421,
+            })
+          }
+        } else {
+          console.log("No users found in database")
+          setMinderData([])
+        }
+        setLoading(false)
       } catch (error) {
-        console.error("Error setting up minders listener:", error)
-        Alert.alert("Error", "Failed to connect to the database.")
+        console.error("Error fetching minders:", error)
+        Alert.alert("Error", "Failed to load minders. Please try again.")
         setLoading(false)
       }
     }
-    
-    fetchMinders()
-  }, [])
 
+    fetchMinders()
+  }, [currentUser])
+
+  // Handle selecting a minder
   const handleSelectedMinder = (minder) => {
+    console.log("Selected minder in AvailableMinders:", minder.name, minder.id)
+
+    // Call the callback function with the minder data
     if (onSelectedMinder) {
-      onSelectedMinder(minder.name)
+      onSelectedMinder(minder.name, minder.id)
+      console.log("Called onSelectedMinder callback with:", minder.name, minder.id)
+    } else {
+      console.warn("No onSelectedMinder callback provided")
     }
-    navigation.goBack()
+
+    // Navigate directly to BookingScreen instead of using goBack
+    // This ensures we go to the right screen regardless of navigation history
+    navigation.navigate("BookingScreen", {
+      selectedMinderName: minder.name,
+      selectedMinderId: minder.id,
+    })
   }
 
+  // Function to handle liking a minder
   const toggleLike = (id) => {
-    const updatedMinders = minderData.map(minder =>
-      minder.i.id === id ? { ...minder, liked: !minder.liked } : minder
-    )
+    const updatedMinders = minderData.map((minder) => (minder.id === id ? { ...minder, liked: !minder.liked } : minder))
     setMinderData(updatedMinders)
   }
 
   const renderMinderCard = ({ item }) => (
-    <TouchableOpacity 
-      onPress={() => handleSelectedMinder(item)}
-      activeOpacity={0.9}
-    >
-      <LinearGradient 
-        colors={['#FFFFFF', '#F8FAFC']}
-        style={styles.cardContainer} 
-        start={{ x: 0, y: 0 }} 
+    <TouchableOpacity onPress={() => handleSelectedMinder(item)} activeOpacity={0.9}>
+      <LinearGradient
+        colors={["#FFFFFF", "#F8FAFC"]}
+        style={styles.cardContainer}
+        start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
       >
         <Image source={item.image} style={styles.avartars} />
@@ -132,16 +164,16 @@ export default function AvailableMinders({ route }) {
         <View style={styles.textContainer}>
           <View style={styles.headerRow}>
             <Text style={styles.name}>{item.name}</Text>
-            <TouchableOpacity 
+            <TouchableOpacity
               onPress={(e) => {
                 e.stopPropagation()
                 toggleLike(item.id)
               }}
               style={styles.heartButton}
             >
-              <Ionicons 
-                name={item.liked ? "heart" : "heart-outline"} 
-                size={22} 
+              <Ionicons
+                name={item.liked ? "heart" : "heart-outline"}
+                size={22}
                 color={item.liked ? "#EF4444" : "#CBD5E0"}
               />
             </TouchableOpacity>
@@ -157,40 +189,43 @@ export default function AvailableMinders({ route }) {
           <Text style={styles.description}>{item.description}</Text>
 
           <View style={styles.buttonsContainer}>
-            <TouchableOpacity 
-              style={styles.reviewButton} 
+            <TouchableOpacity
+              style={styles.reviewButton}
               onPress={(e) => {
                 e.stopPropagation()
-                navigation.navigate('ReadReviews', { minderId: item.id })
+                navigation.navigate("ReadReviews", { minderId: item.id })
               }}
             >
               <Text style={styles.reviewButtonText}>View Reviews</Text>
             </TouchableOpacity>
 
-            <TouchableOpacity 
-              style={styles.addreviewButton} 
+            <TouchableOpacity
+              style={styles.addreviewButton}
               onPress={(e) => {
                 e.stopPropagation()
-                navigation.navigate('ReadReviews', { minderId: item.id })
+                navigation.navigate("ReadReviews", { minderId: item.id })
               }}
             >
               <Text style={styles.reviewButtonText}>Add Reviews</Text>
             </TouchableOpacity>
           </View>
-        </View>         
+        </View>
       </LinearGradient>
     </TouchableOpacity>
   )
 
-
+  // Render minder info in map callout
   const renderMinderCallout = (minder) => (
     <View style={styles.calloutContainer}>
       <Text style={styles.calloutName}>{minder.name}</Text>
       <Text style={styles.calloutPrice}>{minder.price}</Text>
-      <Text style={styles.calloutRating}>★ {minder.rating} ({minder.review} reviews)</Text>
+      <Text style={styles.calloutRating}>
+        ★ {minder.rating} ({minder.review} reviews)
+      </Text>
     </View>
   )
 
+  // Render loading indicator
   if (loading) {
     return (
       <View style={styles.loadingContainer}>
@@ -200,21 +235,19 @@ export default function AvailableMinders({ route }) {
     )
   }
 
+  // Render empty state if no minders found
   if (minderData.length === 0) {
     return (
       <View style={styles.container}>
         <View style={styles.header}>
-          <TouchableOpacity 
-            onPress={() => navigation.goBack()}
-            style={styles.backButton}
-          >
+          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
             <View style={styles.f_arrow}>
               <Ionicons name="arrow-back" size={24} color="black" />
             </View>
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Available Minders</Text>
         </View>
-        
+
         <View style={styles.emptyContainer}>
           <Ionicons name="search" size={50} color="#CBD5E0" />
           <Text style={styles.emptyText}>No minders available</Text>
@@ -227,10 +260,7 @@ export default function AvailableMinders({ route }) {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity 
-          onPress={() => navigation.goBack()}
-          style={styles.backButton}
-        >
+        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
           <View style={styles.f_arrow}>
             <Ionicons name="arrow-back" size={24} color="black" />
           </View>
@@ -240,50 +270,26 @@ export default function AvailableMinders({ route }) {
 
       {/* View mode toggle */}
       <View style={styles.toggleContainer}>
-        <TouchableOpacity 
-          style={[
-            styles.toggleButton, 
-            viewMode === "map" && styles.toggleButtonActive
-          ]}
+        <TouchableOpacity
+          style={[styles.toggleButton, viewMode === "map" && styles.toggleButtonActive]}
           onPress={() => setViewMode("map")}
         >
-          <Ionicons 
-            name="map" 
-            size={20} 
-            color={viewMode === "map" ? "#FFFFFF" : "#1E293B"} 
-          />
-          <Text style={[
-            styles.toggleText,
-            viewMode === "map" && styles.toggleTextActive
-          ]}>Map</Text>
+          <Ionicons name="map" size={20} color={viewMode === "map" ? "#FFFFFF" : "#1E293B"} />
+          <Text style={[styles.toggleText, viewMode === "map" && styles.toggleTextActive]}>Map</Text>
         </TouchableOpacity>
-        
-        <TouchableOpacity 
-          style={[
-            styles.toggleButton, 
-            viewMode === "list" && styles.toggleButtonActive
-          ]}
+
+        <TouchableOpacity
+          style={[styles.toggleButton, viewMode === "list" && styles.toggleButtonActive]}
           onPress={() => setViewMode("list")}
         >
-          <Ionicons 
-            name="list" 
-            size={20} 
-            color={viewMode === "list" ? "#FFFFFF" : "#1E293B"} 
-          />
-          <Text style={[
-            styles.toggleText,
-            viewMode === "list" && styles.toggleTextActive
-          ]}>List</Text>
+          <Ionicons name="list" size={20} color={viewMode === "list" ? "#FFFFFF" : "#1E293B"} />
+          <Text style={[styles.toggleText, viewMode === "list" && styles.toggleTextActive]}>List</Text>
         </TouchableOpacity>
       </View>
 
       {viewMode === "map" ? (
         <View style={styles.mapContainer}>
-          <MapView
-            style={styles.map}
-            initialRegion={region}
-            showsUserLocation={true}
-          >
+          <MapView style={styles.map} initialRegion={region} showsUserLocation={true}>
             {minderData.map((minder) => (
               <Marker
                 key={minder.id}
@@ -293,28 +299,22 @@ export default function AvailableMinders({ route }) {
                 onPress={() => setSelectedMinder(minder)}
               >
                 <View style={styles.markerContainer}>
-                  <Image 
-                    source={minder.image} 
-                    style={styles.markerImage} 
-                  />
+                  <Image source={minder.image} style={styles.markerImage} />
                 </View>
-                <Callout 
-                  tooltip
-                  onPress={() => handleSelectedMinder(minder)}
-                >
+                <Callout tooltip onPress={() => handleSelectedMinder(minder)}>
                   {renderMinderCallout(minder)}
                 </Callout>
               </Marker>
             ))}
           </MapView>
-          
+
           {/* Selected minder card at bottom of map */}
           {selectedMinder && (
             <View style={styles.selectedMinderContainer}>
-              <LinearGradient 
-                colors={['#FFFFFF', '#F8FAFC']}
-                style={styles.selectedMinderCard} 
-                start={{ x: 0, y: 0 }} 
+              <LinearGradient
+                colors={["#FFFFFF", "#F8FAFC"]}
+                style={styles.selectedMinderCard}
+                start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
               >
                 <Image source={selectedMinder.image} style={styles.selectedMinderImage} />
@@ -328,10 +328,7 @@ export default function AvailableMinders({ route }) {
                   </View>
                   <Text style={styles.selectedMinderPrice}>{selectedMinder.price}</Text>
                 </View>
-                <TouchableOpacity 
-                  style={styles.bookButton}
-                  onPress={() => handleSelectedMinder(selectedMinder)}
-                >
+                <TouchableOpacity style={styles.bookButton} onPress={() => handleSelectedMinder(selectedMinder)}>
                   <Text style={styles.bookButtonText}>Book</Text>
                 </TouchableOpacity>
               </LinearGradient>
@@ -339,11 +336,11 @@ export default function AvailableMinders({ route }) {
           )}
         </View>
       ) : (
-        <FlatList 
-          data={minderData} 
+        <FlatList
+          data={minderData}
           keyExtractor={(item) => item.id}
           renderItem={renderMinderCard}
-          contentContainerStyle={styles.listContent} 
+          contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
         />
       )}
@@ -354,185 +351,185 @@ export default function AvailableMinders({ route }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f8f8fa',
+    backgroundColor: "#f8f8fa",
   },
   loadingContainer: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: '#f8f8fa',
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "#f8f8fa",
   },
   loadingText: {
     marginTop: 10,
     fontSize: 16,
-    color: '#64748B',
+    color: "#64748B",
   },
   emptyContainer: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
     padding: 20,
   },
   emptyText: {
     fontSize: 18,
-    fontWeight: 'bold',
-    color: '#64748B',
+    fontWeight: "bold",
+    color: "#64748B",
     marginTop: 10,
   },
   emptySubtext: {
     fontSize: 14,
-    color: '#94A3B8',
-    textAlign: 'center',
+    color: "#94A3B8",
+    textAlign: "center",
     marginTop: 5,
   },
   backButton: {
-    marginBottom: 16
+    marginBottom: 16,
   },
   header: {
     flexDirection: "row",
-    alignItems: 'center',
+    alignItems: "center",
     padding: 16,
     paddingTop: 50,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: "#FFFFFF",
     borderBottomWidth: 1,
-    borderBottomColor: "#EDF2F7"
+    borderBottomColor: "#EDF2F7",
   },
   headerTitle: {
     fontSize: 20,
-    fontWeight: '600',
-    color: '#1E293B',
-    left: 100
+    fontWeight: "600",
+    color: "#1E293B",
+    left: 100,
   },
   toggleContainer: {
-    flexDirection: 'row',
-    justifyContent: 'center',
+    flexDirection: "row",
+    justifyContent: "center",
     padding: 10,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: "#FFFFFF",
     borderBottomWidth: 1,
-    borderBottomColor: "#EDF2F7"
+    borderBottomColor: "#EDF2F7",
   },
   toggleButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     paddingVertical: 8,
     paddingHorizontal: 16,
     borderRadius: 20,
     marginHorizontal: 5,
-    backgroundColor: '#F1F5F9'
+    backgroundColor: "#F1F5F9",
   },
   toggleButtonActive: {
-    backgroundColor: '#1E90FF'
+    backgroundColor: "#1E90FF",
   },
   toggleText: {
     marginLeft: 5,
     fontSize: 14,
-    fontWeight: '500',
-    color: '#1E293B'
+    fontWeight: "500",
+    color: "#1E293B",
   },
   toggleTextActive: {
-    color: '#FFFFFF'
+    color: "#FFFFFF",
   },
   mapContainer: {
     flex: 1,
-    position: 'relative'
+    position: "relative",
   },
   map: {
-    width: '100%',
-    height: '100%'
+    width: "100%",
+    height: "100%",
   },
   markerContainer: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: "#FFFFFF",
     borderRadius: 20,
     padding: 3,
     borderWidth: 2,
-    borderColor: '#1E90FF'
+    borderColor: "#1E90FF",
   },
   markerImage: {
     width: 30,
     height: 30,
-    borderRadius: 15
+    borderRadius: 15,
   },
   calloutContainer: {
     width: 150,
-    backgroundColor: 'white',
+    backgroundColor: "white",
     borderRadius: 10,
     padding: 10,
-    shadowColor: '#000',
+    shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.25,
     shadowRadius: 3.84,
-    elevation: 5
+    elevation: 5,
   },
   calloutName: {
-    fontWeight: 'bold',
-    fontSize: 14
+    fontWeight: "bold",
+    fontSize: 14,
   },
   calloutPrice: {
-    color: '#1E90FF',
-    fontWeight: '600',
-    marginTop: 3
+    color: "#1E90FF",
+    fontWeight: "600",
+    marginTop: 3,
   },
   calloutRating: {
-    color: '#F59E0B',
-    marginTop: 3
+    color: "#F59E0B",
+    marginTop: 3,
   },
   selectedMinderContainer: {
-    position: 'absolute',
+    position: "absolute",
     bottom: 20,
     left: 20,
-    right: 20
+    right: 20,
   },
   selectedMinderCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     padding: 15,
     borderRadius: 15,
-    shadowColor: '#000',
+    shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.25,
     shadowRadius: 3.84,
-    elevation: 5
+    elevation: 5,
   },
   selectedMinderImage: {
     width: 50,
     height: 50,
-    borderRadius: 25
+    borderRadius: 25,
   },
   selectedMinderInfo: {
     flex: 1,
-    marginLeft: 15
+    marginLeft: 15,
   },
   selectedMinderName: {
     fontSize: 16,
-    fontWeight: 'bold',
-    color: '#1E293B'
+    fontWeight: "bold",
+    color: "#1E293B",
   },
   selectedMinderPrice: {
     fontSize: 15,
-    fontWeight: '600',
-    color: '#1E90FF',
-    marginTop: 3
+    fontWeight: "600",
+    color: "#1E90FF",
+    marginTop: 3,
   },
   bookButton: {
-    backgroundColor: '#1E90FF',
+    backgroundColor: "#1E90FF",
     paddingVertical: 8,
     paddingHorizontal: 20,
-    borderRadius: 10
+    borderRadius: 10,
   },
   bookButtonText: {
-    color: '#FFFFFF',
-    fontWeight: '600'
+    color: "#FFFFFF",
+    fontWeight: "600",
   },
   listContent: {
-    padding: 16
+    padding: 16,
   },
   cardContainer: {
     flexDirection: "row",
-    alignItems: 'center',
+    alignItems: "center",
     padding: 16,
     borderRadius: 20,
     marginBottom: 16,
-    shadowColor: '#000',
+    shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
     shadowRadius: 8,
@@ -543,74 +540,76 @@ const styles = StyleSheet.create({
     height: 80,
     borderRadius: 40,
     borderWidth: 2,
-    backgroundColor: '#E9D5FF',
+    backgroundColor: "#E9D5FF",
   },
   textContainer: {
     flex: 1,
-    marginLeft: 16
+    marginLeft: 16,
   },
   headerRow: {
     flexDirection: "row",
-    justifyContent: 'space-between',
-    alignItems: 'center'
+    justifyContent: "space-between",
+    alignItems: "center",
   },
   name: {
     fontSize: 15,
-    fontWeight: '600',
-    color: '#1E293B'
+    fontWeight: "600",
+    color: "#1E293B",
   },
   heartButton: {
     padding: 8,
   },
   ratingContainer: {
     flexDirection: "row",
-    alignItems: 'center',
+    alignItems: "center",
     marginTop: 4,
   },
   ratingText: {
     marginLeft: 4,
     fontSize: 14,
-    color: '#1E90FF'
+    color: "#1E90FF",
   },
   price: {
     fontSize: 16,
-    fontWeight: '600',
-    color: '#1E90FF',
-    marginTop: 8
+    fontWeight: "600",
+    color: "#1E90FF",
+    marginTop: 8,
   },
   description: {
     fontSize: 14,
-    fontWeight: 'bold',
-    color: '#64748B',
+    fontWeight: "bold",
+    color: "#64748B",
     marginTop: 4,
-    lineHeight: 20
+    lineHeight: 20,
   },
   buttonsContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: 12
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginTop: 12,
   },
   reviewButton: {
-    backgroundColor: '#EDE9FE',
+    backgroundColor: "#EDE9FE",
     paddingVertical: 8,
     paddingHorizontal: 16,
     borderRadius: 12,
-    alignSelf: 'flex-start',
+    alignSelf: "flex-start",
   },
   reviewButtonText: {
     fontSize: 14,
-    fontWeight: '500',
-    color: '#7C3AED',
+    fontWeight: "500",
+    color: "#7C3AED",
   },
   addreviewButton: {
-    backgroundColor: '#EDE9FE',
+    backgroundColor: "#EDE9FE",
     paddingVertical: 8,
     paddingHorizontal: 16,
     borderRadius: 12,
-    alignSelf: 'flex-start',
+    alignSelf: "flex-start",
     marginTop: -1,
   },
   f_arrow: {
-    top: 9
-  }
+    top: 9,
+  },
 })
+
+
