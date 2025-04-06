@@ -55,7 +55,38 @@ export default function AvailableMinders({ route }) {
       try {
         const database = getDatabase()
 
-        // Use get() instead of onValue for a one-time read
+        // First, fetch all reviews to calculate accurate ratings
+        const reviewsRef = ref(database, "reviews")
+        const reviewsSnapshot = await get(reviewsRef)
+
+        // Create a map of minder IDs to their reviews
+        const minderReviews = {}
+
+        if (reviewsSnapshot.exists()) {
+          const reviewsData = reviewsSnapshot.val()
+
+          // Process all reviews
+          Object.keys(reviewsData).forEach((reviewId) => {
+            const review = reviewsData[reviewId]
+            const minderId = review.minderId
+
+            if (!minderReviews[minderId]) {
+              minderReviews[minderId] = {
+                totalRating: 0,
+                count: 0,
+                reviews: [],
+              }
+            }
+
+            minderReviews[minderId].totalRating += review.rating
+            minderReviews[minderId].count += 1
+            minderReviews[minderId].reviews.push(review)
+          })
+
+          console.log("Processed reviews for minders:", Object.keys(minderReviews).length)
+        }
+
+        // Now fetch users data
         const usersRef = ref(database, "users")
         const snapshot = await get(usersRef)
 
@@ -73,6 +104,14 @@ export default function AvailableMinders({ route }) {
 
               console.log("Found potential minder:", userData.username || "Unknown", "Type:", userData.userType)
 
+              // Get review data for this minder
+              const reviewData = minderReviews[userId] || { totalRating: 0, count: 0 }
+              const rating = reviewData.count > 0 ? reviewData.totalRating / reviewData.count : 0
+              const reviewCount = reviewData.count || 0
+
+              // Format rating to one decimal place if needed
+              const formattedRating = rating === 0 ? 0 : Number.parseFloat(rating.toFixed(1))
+
               // Create a minder object with required fields
               const minder = {
                 id: userId,
@@ -81,8 +120,8 @@ export default function AvailableMinders({ route }) {
                 price: userData.hourlyRate ? `£${userData.hourlyRate}/hr` : "Price not set",
                 description: userData.bio || "No description available",
                 liked: false,
-                rating: userData.rating || 4.5,
-                review: userData.reviewCount || 0,
+                rating: formattedRating,
+                review: reviewCount,
                 coordinate: userData.location
                   ? {
                       latitude: userData.location.latitude,
@@ -611,5 +650,7 @@ const styles = StyleSheet.create({
     top: 9,
   },
 })
+
+
 
 
