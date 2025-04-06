@@ -134,7 +134,7 @@ export default function AddPet() {
           <Ionicons name="calendar-outline" size={20} color={isDarkmode ? "white" : "gray"} />
           <TextInput
             style={[styles.input, isDarkmode && styles.darkText]}
-            placeholder="Pet Age (e.g., 2 years)"
+            placeholder="Pet Age"
             placeholderTextColor={isDarkmode ? "#aaa" : "gray"}
             value={petAge}
             onChangeText={setPetAge}
@@ -145,7 +145,7 @@ export default function AddPet() {
           <Ionicons name="scale-outline" size={20} color={isDarkmode ? "white" : "gray"} />
           <TextInput
             style={[styles.input, isDarkmode && styles.darkText]}
-            placeholder="Pet Weight (e.g., 10 kg)"
+            placeholder="Pet Weight"
             placeholderTextColor={isDarkmode ? "#aaa" : "gray"}
             value={petWeight}
             onChangeText={setPetWeight}
