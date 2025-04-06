@@ -35,7 +35,7 @@ function HomeScreen() {
   const [loadingPets, setLoadingPets] = useState(true)
   const [deletingBookingId, setDeletingBookingId] = useState(null)
 
-
+  // Fetch user's pets
   useEffect(() => {
     if (!currentUser) return
 
@@ -51,6 +51,7 @@ function HomeScreen() {
             const petsData = snapshot.val()
             let petsArray = []
 
+            // Handle both array and object formats
             if (Array.isArray(petsData)) {
               petsArray = petsData.filter((pet) => pet !== null)
             } else {
@@ -62,6 +63,7 @@ function HomeScreen() {
 
             setUserPets(petsArray)
           } else {
+            // No pets found
             setUserPets([])
           }
           setLoadingPets(false)
@@ -76,6 +78,7 @@ function HomeScreen() {
     fetchUserPets()
   }, [currentUser])
 
+  // Fetch bookings for the current user
   useEffect(() => {
     if (!currentUser) return
 
@@ -90,6 +93,7 @@ function HomeScreen() {
             const bookingsData = snapshot.val()
             const bookingsList = []
 
+            // Filter bookings for this owner
             Object.keys(bookingsData).forEach((bookingId) => {
               const booking = bookingsData[bookingId]
               if (booking.ownerId === currentUser.uid) {
@@ -116,7 +120,7 @@ function HomeScreen() {
     fetchBookings()
   }, [currentUser])
 
-
+  // Function to handle booking deletion
   const handleDeleteBooking = (bookingId) => {
     Alert.alert("Delete Booking", "Are you sure you want to delete this booking?", [
       {
@@ -144,7 +148,7 @@ function HomeScreen() {
 
       await remove(bookingRef)
 
-
+      // Booking will be removed from the list automatically due to the onValue listener
       Alert.alert("Success", "Booking has been deleted")
     } catch (error) {
       console.error("Error deleting booking:", error)
@@ -154,7 +158,7 @@ function HomeScreen() {
     }
   }
 
-
+  // Function to render pet items
   const renderPetItem = (pet, index) => (
     <TouchableOpacity
       key={pet.id || index}
@@ -181,7 +185,7 @@ function HomeScreen() {
     </TouchableOpacity>
   )
 
-
+  // Render booking item with swipe-to-delete
   const renderBookingItem = (booking) => (
     <View key={booking.id} style={[styles.bookingCard, isDarkmode && styles.darkBookingCard]}>
       <TouchableOpacity 
@@ -221,7 +225,7 @@ function HomeScreen() {
     </View>
   )
 
-
+  // Helper function to get status style
   const getStatusStyle = (status) => {
     if (status === "approved") {
       return [styles.statusText, styles.approvedStatus]
@@ -728,11 +732,11 @@ function Settings() {
         <Text style={[styles.optionText, isDarkmode && styles.darkText]}>Feedback</Text>
       </TouchableOpacity>
 
+
       <TouchableOpacity style={[styles.settingsOptions, isDarkmode && styles.darkSettingsOptions]}>
         <Ionicons name="alarm-outline" size={24} color={isDarkmode ? "white" : "black"} />
         <Text style={[styles.optionText, isDarkmode && styles.darkText]}>Reminder</Text>
       </TouchableOpacity>
-
 
       <TouchableOpacity style={[styles.settingsOptions, isDarkmode && styles.darkSettingsOptions]}>
         <Ionicons name="lock-closed-outline" size={24} color={isDarkmode ? "white" : "black"} />
@@ -789,7 +793,7 @@ export default function OwnerProfile() {
           ...notificationsData[key],
         }))
 
-
+        // Filter for unread notifications
         const unreadNotifications = notificationsList.filter((notification) => !notification.read)
         setNotifications(unreadNotifications)
       } else {
@@ -939,6 +943,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
 
+  // booking section
   bookingContainer: {
     width: "90%",
     backgroundColor: "rgba(182, 179, 179, 0.4)",
@@ -1023,7 +1028,7 @@ const styles = StyleSheet.create({
     flex: 2,
   },
 
-
+  // searchbar styling
   Search_container: {
     flex: 1,
     backgroundColor: "#F8F5F2",
@@ -1115,7 +1120,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
 
-
+  // Setting page style
   settingsContainer: {
     flex: 1,
     backgroundColor: "#f8f9fa",
@@ -1154,7 +1159,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(164, 162, 158, 0.4)",
   },
 
-
+  //darkmode
   darkmodeContainer: {
     backgroundColor: "#121212",
   },
@@ -1168,7 +1173,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(60, 60, 60, 0.6)",
   },
 
-
+  // css styling for user
   userContainer: {
     flex: 1,
     alignItems: "center",
@@ -1297,7 +1302,7 @@ const styles = StyleSheet.create({
     left: 200,
   },
 
-
+  // message style
   messageContainer: {
     flex: 1,
     backgroundColor: "white",
@@ -1366,7 +1371,7 @@ const styles = StyleSheet.create({
     fontStyle: "italic",
   },
 
-
+  // New styles for pet management
   loadingContainer: {
     alignItems: "center",
     justifyContent: "center",
@@ -1389,5 +1394,6 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   viewPetProfile: {
+    // Added this style for pet item touchable
   },
 })

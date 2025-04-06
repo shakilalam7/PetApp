@@ -1,6 +1,6 @@
 "use client"
 
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Alert, Image, Modal } from "react-native"
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Alert, Image, Modal, Platform } from "react-native"
 import { useState, useEffect } from "react"
 import { useNavigation } from "@react-navigation/native"
 import { Ionicons } from "@expo/vector-icons"
@@ -9,6 +9,7 @@ import { LinearGradient } from "expo-linear-gradient"
 import { getDatabase, ref, push, get } from "firebase/database"
 import { useAuth } from "./AuthContext"
 import RateReview from "./RateReview"
+import DateTimePicker from '@react-native-community/datetimepicker'
 
 const defaultColors = {
   background: "#ffffff",
@@ -192,6 +193,13 @@ export default function BookingScreen({ route }) {
     setSelectedPet(pet)
     setPetName(pet.petName || pet.name)
     setShowPetSelector(false)
+  }
+
+  // Handle date change from the date picker
+  const onDateChange = (event, selectedDate) => {
+    const currentDate = selectedDate || date
+    setShowDatePicker(Platform.OS === 'ios') // On iOS, don't hide the picker automatically
+    setDate(currentDate)
   }
 
   const onConfirmBooking = async () => {
@@ -383,6 +391,18 @@ export default function BookingScreen({ route }) {
                 })}
               </Text>
             </TouchableOpacity>
+            
+            {/* Date Picker */}
+            {showDatePicker && (
+              <DateTimePicker
+                value={date}
+                mode="datetime"
+                display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+                onChange={onDateChange}
+                minimumDate={new Date()}
+                style={styles.datePicker}
+              />
+            )}
           </View>
 
           <View style={styles.section}>
@@ -664,6 +684,10 @@ const styles = StyleSheet.create({
     marginLeft: 12,
     fontSize: 14,
   },
+  datePicker: {
+    marginTop: 10,
+    backgroundColor: 'transparent',
+  },
   minderButton: {
     padding: 12,
     borderRadius: 10,
@@ -831,6 +855,3 @@ const styles = StyleSheet.create({
     padding: 16,
   },
 })
-
-
-
