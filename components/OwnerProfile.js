@@ -11,6 +11,7 @@ import {
   Modal,
   FlatList,
   ActivityIndicator,
+  Alert,
 } from "react-native"
 import { useState, useEffect } from "react"
 import { useNavigation } from "@react-navigation/native"
@@ -18,9 +19,9 @@ import { createBottomTabNavigator } from "@react-navigation/bottom-tabs"
 import { Ionicons } from "@expo/vector-icons"
 import { GestureHandlerRootView, Switch, TextInput } from "react-native-gesture-handler"
 import { useTheme } from "./ThemeContent"
-import { Appearance } from "react-native" // Import Appearance
+import { Appearance } from "react-native" 
 import { useAuth } from "./AuthContext"
-import { getDatabase, ref, onValue } from "firebase/database"
+import { getDatabase, ref, onValue, remove } from "firebase/database"
 
 const Tab = createBottomTabNavigator()
 
@@ -32,8 +33,9 @@ function HomeScreen() {
   const [loading, setLoading] = useState(true)
   const [userPets, setUserPets] = useState([])
   const [loadingPets, setLoadingPets] = useState(true)
+  const [deletingBookingId, setDeletingBookingId] = useState(null)
 
-  // Fetch user's pets
+
   useEffect(() => {
     if (!currentUser) return
 
@@ -49,7 +51,6 @@ function HomeScreen() {
             const petsData = snapshot.val()
             let petsArray = []
 
-            // Handle both array and object formats
             if (Array.isArray(petsData)) {
               petsArray = petsData.filter((pet) => pet !== null)
             } else {
@@ -61,7 +62,6 @@ function HomeScreen() {
 
             setUserPets(petsArray)
           } else {
-            // No pets found
             setUserPets([])
           }
           setLoadingPets(false)
@@ -76,7 +76,6 @@ function HomeScreen() {
     fetchUserPets()
   }, [currentUser])
 
-  // Fetch bookings for the current user
   useEffect(() => {
     if (!currentUser) return
 
@@ -91,10 +90,9 @@ function HomeScreen() {
             const bookingsData = snapshot.val()
             const bookingsList = []
 
-            // Filter bookings for this owner
             Object.keys(bookingsData).forEach((bookingId) => {
               const booking = bookingsData[bookingId]
-              if (booking.ownerId === currentUser.uid && booking.status === "approved") {
+              if (booking.ownerId === currentUser.uid) {
                 bookingsList.push({
                   id: bookingId,
                   ...booking,
@@ -118,7 +116,45 @@ function HomeScreen() {
     fetchBookings()
   }, [currentUser])
 
-  // Function to render pet items
+
+  const handleDeleteBooking = (bookingId) => {
+    Alert.alert("Delete Booking", "Are you sure you want to delete this booking?", [
+      {
+        text: "Cancel",
+        style: "cancel",
+      },
+      {
+        text: "Delete",
+        style: "destructive",
+        onPress: () => confirmDeleteBooking(bookingId),
+      },
+    ])
+  }
+
+  const confirmDeleteBooking = async (bookingId) => {
+    if (!currentUser) {
+      Alert.alert("Error", "You must be logged in to delete a booking")
+      return
+    }
+
+    try {
+      setDeletingBookingId(bookingId)
+      const database = getDatabase()
+      const bookingRef = ref(database, `bookings/${bookingId}`)
+
+      await remove(bookingRef)
+
+
+      Alert.alert("Success", "Booking has been deleted")
+    } catch (error) {
+      console.error("Error deleting booking:", error)
+      Alert.alert("Error", "Failed to delete booking. Please try again.")
+    } finally {
+      setDeletingBookingId(null)
+    }
+  }
+
+
   const renderPetItem = (pet, index) => (
     <TouchableOpacity
       key={pet.id || index}
@@ -130,7 +166,7 @@ function HomeScreen() {
           petAge: pet.petAge || pet.age,
           petWeight: pet.petWeight || pet.weight,
           petGender: pet.petGender || pet.gender,
-          petDescription: pet.petDescription || pet.description
+          petDescription: pet.petDescription || pet.description,
         })
       }
       style={styles.viewPetProfile}
@@ -144,6 +180,57 @@ function HomeScreen() {
       </View>
     </TouchableOpacity>
   )
+
+
+  const renderBookingItem = (booking) => (
+    <View key={booking.id} style={[styles.bookingCard, isDarkmode && styles.darkBookingCard]}>
+      <TouchableOpacity 
+        style={styles.bookingCardContent}
+        onPress={() => navigation.navigate("BookingScreen", {
+          bookingId: booking.id,
+          viewOnly: true,
+          bookingData: booking,
+        })}
+      >
+        <View style={styles.bookingInfo}>
+          <Text style={[styles.bookingDate, isDarkmode && styles.darkText]}>
+            Date: {booking.date || "Not specified"}
+          </Text>
+          <Text style={[styles.bookingDetail, isDarkmode && styles.darkText]}>
+            {booking.petName}: {booking.time || "Scheduled time"}
+          </Text>
+          <Text style={[styles.bookingStatus, getStatusStyle(booking.status)]}>
+            Status: {booking.status ? booking.status.charAt(0).toUpperCase() + booking.status.slice(1) : "Pending"}
+          </Text>
+        </View>
+        <TouchableOpacity
+          style={styles.deleteBookingButton}
+          onPress={(e) => {
+            e.stopPropagation();
+            handleDeleteBooking(booking.id);
+          }}
+          disabled={deletingBookingId === booking.id}
+        >
+          {deletingBookingId === booking.id ? (
+            <ActivityIndicator size="small" color="#FF3B30" />
+          ) : (
+            <Ionicons name="trash-outline" size={20} color="#FF3B30" />
+          )}
+        </TouchableOpacity>
+      </TouchableOpacity>
+    </View>
+  )
+
+
+  const getStatusStyle = (status) => {
+    if (status === "approved") {
+      return [styles.statusText, styles.approvedStatus]
+    } else if (status === "declined") {
+      return [styles.statusText, styles.declinedStatus]
+    } else {
+      return [styles.statusText, styles.pendingStatus]
+    }
+  }
 
   return (
     <ScrollView style={[styles.scrollContainer, isDarkmode && styles.darkmodeContainer]}>
@@ -201,36 +288,22 @@ function HomeScreen() {
         <View style={[styles.bookingContainer, isDarkmode && styles.darkCardContainer]}>
           <Text style={[styles.mybookingText, isDarkmode && styles.darkTextHeader]}>My Bookings</Text>
 
-          {bookings.length > 0 ? (
-            bookings.map((booking) => (
-              <TouchableOpacity
-                key={booking.id}
-                style={[styles.bookingCard, isDarkmode && styles.darkBookingCard]}
-                onPress={() =>
-                  navigation.navigate("BookingScreen", {
-                    bookingId: booking.id,
-                    viewOnly: true,
-                    bookingData: booking,
-                  })
-                }
-              >
-                <Text style={[styles.bookingDate, isDarkmode && styles.darkText]}>
-                  Date: {booking.date || "Not specified"}
-                </Text>
-                <Text style={[styles.bookingDetail, isDarkmode && styles.darkText]}>
-                  {booking.petName}: {booking.time || "Scheduled time"}
-                </Text>
-              </TouchableOpacity>
-            ))
+          {loading ? (
+            <View style={styles.loadingContainer}>
+              <ActivityIndicator size="large" color="#1E90FF" />
+              <Text style={[styles.loadingText, isDarkmode && styles.darkText]}>Loading bookings...</Text>
+            </View>
+          ) : bookings.length > 0 ? (
+            bookings.map((booking) => renderBookingItem(booking))
           ) : (
             <View style={[styles.bookingCard, isDarkmode && styles.darkBookingCard]}>
-              <Text style={[styles.bookingDate, isDarkmode && styles.darkText]}>No approved bookings yet</Text>
+              <Text style={[styles.bookingDate, isDarkmode && styles.darkText]}>No bookings yet</Text>
             </View>
           )}
 
           <TouchableOpacity onPress={() => navigation.navigate("BookingScreen")}>
             <View style={[styles.bookingCard, isDarkmode && styles.darkBookingCard]}>
-              <Text style={[styles.bookingDate, isDarkmode && styles.darkText]}>Add Bookings</Text>
+              <Text style={[styles.bookingDate, isDarkmode && styles.darkText]}>Add Booking</Text>
             </View>
           </TouchableOpacity>
         </View>
@@ -660,6 +733,7 @@ function Settings() {
         <Text style={[styles.optionText, isDarkmode && styles.darkText]}>Reminder</Text>
       </TouchableOpacity>
 
+
       <TouchableOpacity style={[styles.settingsOptions, isDarkmode && styles.darkSettingsOptions]}>
         <Ionicons name="lock-closed-outline" size={24} color={isDarkmode ? "white" : "black"} />
         <Text style={[styles.optionText, isDarkmode && styles.darkText]}>Privacy & Security</Text>
@@ -715,7 +789,7 @@ export default function OwnerProfile() {
           ...notificationsData[key],
         }))
 
-        // Filter for unread notifications
+
         const unreadNotifications = notificationsList.filter((notification) => !notification.read)
         setNotifications(unreadNotifications)
       } else {
@@ -865,7 +939,6 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
 
-  // booking section
   bookingContainer: {
     width: "90%",
     backgroundColor: "rgba(182, 179, 179, 0.4)",
@@ -896,6 +969,16 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
 
+  bookingCardContent: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+
+  bookingInfo: {
+    flex: 1,
+  },
+
   darkBookingCard: {
     backgroundColor: "#B86E00",
   },
@@ -911,11 +994,36 @@ const styles = StyleSheet.create({
     color: "#666",
   },
 
+  bookingStatus: {
+    fontSize: 14,
+    marginTop: 5,
+  },
+
+  statusText: {
+    fontWeight: "bold",
+  },
+
+  approvedStatus: {
+    color: "#4CAF50",
+  },
+
+  pendingStatus: {
+    color: "#FFA500",
+  },
+
+  declinedStatus: {
+    color: "#F44336",
+  },
+
+  deleteBookingButton: {
+    padding: 8,
+  },
+
   scrollContainer: {
     flex: 2,
   },
 
-  // searchbar styling
+
   Search_container: {
     flex: 1,
     backgroundColor: "#F8F5F2",
@@ -1007,7 +1115,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
 
-  // Setting page style
+
   settingsContainer: {
     flex: 1,
     backgroundColor: "#f8f9fa",
@@ -1046,7 +1154,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(164, 162, 158, 0.4)",
   },
 
-  //darkmode
+
   darkmodeContainer: {
     backgroundColor: "#121212",
   },
@@ -1060,7 +1168,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(60, 60, 60, 0.6)",
   },
 
-  // css styling for user
+
   userContainer: {
     flex: 1,
     alignItems: "center",
@@ -1189,7 +1297,7 @@ const styles = StyleSheet.create({
     left: 200,
   },
 
-  // message style
+
   messageContainer: {
     flex: 1,
     backgroundColor: "white",
@@ -1258,7 +1366,7 @@ const styles = StyleSheet.create({
     fontStyle: "italic",
   },
 
-  // New styles for pet management
+
   loadingContainer: {
     alignItems: "center",
     justifyContent: "center",
@@ -1280,8 +1388,6 @@ const styles = StyleSheet.create({
     textAlign: "center",
     marginBottom: 20,
   },
+  viewPetProfile: {
+  },
 })
-
-
-
-
