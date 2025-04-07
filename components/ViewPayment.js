@@ -5,8 +5,10 @@ import { useState } from "react"
 import { Ionicons } from "@expo/vector-icons"
 import { useTheme } from "./ThemeContent"
 import { ScrollView, TextInput } from "react-native-gesture-handler"
+import { useNavigation } from "@react-navigation/native"
 
-function ViewPayment({ route, navigation }) {
+function ViewPayment({ route}) {
+  const navigation = useNavigation();
   const { hourlyRate = 0 } = route.params || {}
   const [activeTab, setActiveTab] = useState("upcoming")
   const { isDarkmode } = useTheme()
@@ -135,12 +137,13 @@ function ViewPayment({ route, navigation }) {
   return (
     <View style={[styles.container, isDarkmode && styles.darkContainer]}>
       <View style={styles.heading}>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
+
+      <TouchableOpacity onPress={() => navigation.goBack()}>
           <Ionicons name="arrow-back" size={24} color={isDarkmode ? "#fff" : "#333"} style={styles.back_arrow} />
         </TouchableOpacity>
-
+        
         <Text style={[styles.headerTitle, isDarkmode && styles.darkText]}>Payment Details</Text>
-        <View style={{ width: 24 }} />
+        {/* <View style={{ width: 10 }} /> */}
       </View>
 
       <View style={[styles.rateContainer, isDarkmode && styles.darkRateContainer]}>
@@ -288,8 +291,15 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: "bold",
     color: "#333",
-    padding: 15,
     textAlign: "center",
+    flex:1
+  },
+
+  heading: {
+    flexDirection: "row",
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 50
   },
 
   rateContainer: {
@@ -543,8 +553,10 @@ const styles = StyleSheet.create({
     borderRadius: 50
   },
   back_arrow:{
-    top:32,
-    marginLeft:10
+    top:-7,
+    right: 8,
+    position: 'absolute',
+    zIndex: 5
   },
 })
 export default ViewPayment

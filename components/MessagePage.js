@@ -220,6 +220,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center'
   },
+  
   // Modal styling
   modalOverlay: {
     flex: 1,
