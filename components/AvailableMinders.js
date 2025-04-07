@@ -11,6 +11,7 @@ import {
   FlatList,
   Dimensions,
   ActivityIndicator,
+  Modal,
 } from "react-native"
 import { useNavigation } from "@react-navigation/native"
 import { Ionicons } from "@expo/vector-icons"
@@ -29,15 +30,109 @@ const defaultRegion = {
   longitudeDelta: 0.0421,
 }
 
+// Define city regions with their boundaries
+const cityRegions = [
+  {
+    name: "All Cities",
+    coordinates: defaultRegion,
+    bounds: null, // No bounds for "All Cities"
+  },
+  {
+    name: "London",
+    coordinates: { latitude: 51.5074, longitude: -0.1278, latitudeDelta: 0.1, longitudeDelta: 0.1 },
+    bounds: {
+      minLat: 51.38,
+      maxLat: 51.67,
+      minLng: -0.35,
+      maxLng: 0.05,
+    },
+  },
+  {
+    name: "Manchester",
+    coordinates: { latitude: 53.4808, longitude: -2.2426, latitudeDelta: 0.05, longitudeDelta: 0.05 },
+    bounds: {
+      minLat: 53.35,
+      maxLat: 53.55,
+      minLng: -2.35,
+      maxLng: -2.15,
+    },
+  },
+  {
+    name: "Birmingham",
+    coordinates: { latitude: 52.4862, longitude: -1.8904, latitudeDelta: 0.05, longitudeDelta: 0.05 },
+    bounds: {
+      minLat: 52.38,
+      maxLat: 52.58,
+      minLng: -2.0,
+      maxLng: -1.75,
+    },
+  },
+  {
+    name: "Liverpool",
+    coordinates: { latitude: 53.4084, longitude: -2.9916, latitudeDelta: 0.05, longitudeDelta: 0.05 },
+    bounds: {
+      minLat: 53.3,
+      maxLat: 53.5,
+      minLng: -3.1,
+      maxLng: -2.85,
+    },
+  },
+  {
+    name: "Edinburgh",
+    coordinates: { latitude: 55.9533, longitude: -3.1883, latitudeDelta: 0.05, longitudeDelta: 0.05 },
+    bounds: {
+      minLat: 55.85,
+      maxLat: 56.05,
+      minLng: -3.3,
+      maxLng: -3.05,
+    },
+  },
+  {
+    name: "Glasgow",
+    coordinates: { latitude: 55.8642, longitude: -4.2518, latitudeDelta: 0.05, longitudeDelta: 0.05 },
+    bounds: {
+      minLat: 55.75,
+      maxLat: 55.95,
+      minLng: -4.4,
+      maxLng: -4.1,
+    },
+  },
+  {
+    name: "Bristol",
+    coordinates: { latitude: 51.4545, longitude: -2.5879, latitudeDelta: 0.05, longitudeDelta: 0.05 },
+    bounds: {
+      minLat: 51.35,
+      maxLat: 51.55,
+      minLng: -2.7,
+      maxLng: -2.45,
+    },
+  },
+  {
+    name: "Leeds",
+    coordinates: { latitude: 53.8008, longitude: -1.5491, latitudeDelta: 0.05, longitudeDelta: 0.05 },
+    bounds: {
+      minLat: 53.7,
+      maxLat: 53.9,
+      minLng: -1.65,
+      maxLng: -1.4,
+    },
+  },
+]
+
 export default function AvailableMinders({ route }) {
   const navigation = useNavigation()
   const { currentUser } = useAuth()
   const [minderData, setMinderData] = useState([])
+  const [filteredMinderData, setFilteredMinderData] = useState([])
   const [viewMode, setViewMode] = useState("map") // "map" or "list"
   const [selectedMinder, setSelectedMinder] = useState(null)
   const [region, setRegion] = useState(defaultRegion)
   const [loading, setLoading] = useState(true)
   const { onSelectedMinder } = route.params || {}
+
+  // Add a state for region filtering
+  const [selectedRegion, setSelectedRegion] = useState(cityRegions[0]) // Default to "All Cities"
+  const [regionModalVisible, setRegionModalVisible] = useState(false)
 
   // Fetch minders from Firebase
   useEffect(() => {
@@ -139,6 +234,7 @@ export default function AvailableMinders({ route }) {
 
           console.log(`Found ${mindersArray.length} minders with location data`)
           setMinderData(mindersArray)
+          setFilteredMinderData(mindersArray) // Initially show all minders
 
           // If we have minders, center the map on the first one
           if (mindersArray.length > 0) {
@@ -152,6 +248,7 @@ export default function AvailableMinders({ route }) {
         } else {
           console.log("No users found in database")
           setMinderData([])
+          setFilteredMinderData([])
         }
         setLoading(false)
       } catch (error) {
@@ -163,6 +260,47 @@ export default function AvailableMinders({ route }) {
 
     fetchMinders()
   }, [currentUser])
+
+  // Function to check if a coordinate is within the bounds of a region
+  const isWithinRegionBounds = (coordinate, bounds) => {
+    if (!bounds) return true // If no bounds (All Cities), return true
+
+    const { latitude, longitude } = coordinate
+    const { minLat, maxLat, minLng, maxLng } = bounds
+
+    return latitude >= minLat && latitude <= maxLat && longitude >= minLng && longitude <= maxLng
+  }
+
+  // Add a function to handle region selection and filter minders
+  const handleRegionSelect = (region) => {
+    setSelectedRegion(region)
+    setRegionModalVisible(false)
+
+    // Set the map region
+    setRegion(region.coordinates)
+
+    // Filter minders based on the selected region
+    if (region.name === "All Cities") {
+      // If "All Cities" is selected, show all minders
+      setFilteredMinderData(minderData)
+    } else {
+      // Otherwise, filter minders to those within the region bounds
+      const filtered = minderData.filter((minder) => isWithinRegionBounds(minder.coordinate, region.bounds))
+      setFilteredMinderData(filtered)
+
+      // If no minders in this region, show an alert
+      if (filtered.length === 0) {
+        Alert.alert(
+          "No Minders Found",
+          `There are currently no minders available in ${region.name}. Try another city or check back later.`,
+          [{ text: "OK" }],
+        )
+      }
+    }
+
+    // Clear selected minder when changing regions
+    setSelectedMinder(null)
+  }
 
   // Handle selecting a minder
   const handleSelectedMinder = (minder) => {
@@ -186,8 +324,14 @@ export default function AvailableMinders({ route }) {
 
   // Function to handle liking a minder
   const toggleLike = (id) => {
+    // Update both the full list and filtered list
     const updatedMinders = minderData.map((minder) => (minder.id === id ? { ...minder, liked: !minder.liked } : minder))
     setMinderData(updatedMinders)
+
+    const updatedFiltered = filteredMinderData.map((minder) =>
+      minder.id === id ? { ...minder, liked: !minder.liked } : minder,
+    )
+    setFilteredMinderData(updatedFiltered)
   }
 
   const renderMinderCard = ({ item }) => (
@@ -326,10 +470,26 @@ export default function AvailableMinders({ route }) {
         </TouchableOpacity>
       </View>
 
+      {/* City filter button */}
+      <View style={styles.filterContainer}>
+        <TouchableOpacity style={[styles.filterButton]} onPress={() => setRegionModalVisible(true)}>
+          <Ionicons name="location" size={18} color="#1E293B" />
+          <Text style={styles.filterText}>{selectedRegion ? selectedRegion.name : "Filter by City"}</Text>
+          <Ionicons name="chevron-down" size={18} color="#1E293B" />
+        </TouchableOpacity>
+
+        {/* Show count of filtered minders */}
+        {selectedRegion && selectedRegion.name !== "All Cities" && (
+          <Text style={styles.filterCount}>
+            {filteredMinderData.length} minder{filteredMinderData.length !== 1 ? "s" : ""} in {selectedRegion.name}
+          </Text>
+        )}
+      </View>
+
       {viewMode === "map" ? (
         <View style={styles.mapContainer}>
-          <MapView style={styles.map} initialRegion={region} showsUserLocation={true}>
-            {minderData.map((minder) => (
+          <MapView style={styles.map} initialRegion={region} region={region} showsUserLocation={true}>
+            {filteredMinderData.map((minder) => (
               <Marker
                 key={minder.id}
                 coordinate={minder.coordinate}
@@ -376,13 +536,54 @@ export default function AvailableMinders({ route }) {
         </View>
       ) : (
         <FlatList
-          data={minderData}
+          data={filteredMinderData}
           keyExtractor={(item) => item.id}
           renderItem={renderMinderCard}
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
+          ListEmptyComponent={() => (
+            <View style={styles.emptyListContainer}>
+              <Ionicons name="search" size={50} color="#CBD5E0" />
+              <Text style={styles.emptyText}>No minders in this city</Text>
+              <Text style={styles.emptySubtext}>Try selecting a different city</Text>
+            </View>
+          )}
         />
       )}
+
+      {/* City Filter Modal */}
+      <Modal
+        visible={regionModalVisible}
+        transparent={true}
+        animationType="slide"
+        onRequestClose={() => setRegionModalVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.regionModalContainer]}>
+            <Text style={[styles.modalTitle]}>Select City</Text>
+
+            <FlatList
+              data={cityRegions}
+              keyExtractor={(item) => item.name}
+              renderItem={({ item }) => (
+                <TouchableOpacity
+                  style={[styles.regionItem, selectedRegion?.name === item.name && styles.selectedRegionItem]}
+                  onPress={() => handleRegionSelect(item)}
+                >
+                  <Text style={[styles.regionText, selectedRegion?.name === item.name && styles.selectedRegionText]}>
+                    {item.name}
+                  </Text>
+                  {selectedRegion?.name === item.name && <Ionicons name="checkmark" size={20} color="#1E90FF" />}
+                </TouchableOpacity>
+              )}
+            />
+
+            <TouchableOpacity style={styles.closeButton} onPress={() => setRegionModalVisible(false)}>
+              <Text style={styles.closeButtonText}>Close</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </View>
   )
 }
@@ -408,6 +609,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     padding: 20,
+  },
+  emptyListContainer: {
+    padding: 40,
+    alignItems: "center",
+    justifyContent: "center",
   },
   emptyText: {
     fontSize: 18,
@@ -649,8 +855,90 @@ const styles = StyleSheet.create({
   f_arrow: {
     top: 9,
   },
+  filterContainer: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    backgroundColor: "#FFFFFF",
+    borderBottomWidth: 1,
+    borderBottomColor: "#EDF2F7",
+  },
+  filterButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    backgroundColor: "#F1F5F9",
+    borderRadius: 8,
+  },
+  filterText: {
+    flex: 1,
+    marginLeft: 8,
+    fontSize: 14,
+    color: "#1E293B",
+  },
+  filterCount: {
+    fontSize: 12,
+    color: "#64748B",
+    marginTop: 4,
+    textAlign: "center",
+  },
+  modalOverlay: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "rgba(0,0,0,0.5)",
+  },
+  regionModalContainer: {
+    width: "90%",
+    maxHeight: "80%",
+    backgroundColor: "#FFFFFF",
+    borderRadius: 15,
+    padding: 20,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 3.84,
+    elevation: 5,
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontWeight: "bold",
+    marginBottom: 15,
+    color: "#1E293B",
+  },
+  regionItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingVertical: 12,
+    paddingHorizontal: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: "#EDF2F7",
+  },
+  selectedRegionItem: {
+    backgroundColor: "#F0F9FF",
+  },
+  regionText: {
+    fontSize: 16,
+    color: "#1E293B",
+  },
+  selectedRegionText: {
+    fontWeight: "bold",
+    color: "#1E90FF",
+  },
+  closeButton: {
+    marginTop: 20,
+    backgroundColor: "#1E90FF",
+    paddingVertical: 10,
+    paddingHorizontal: 20,
+    borderRadius: 8,
+    alignSelf: "center",
+  },
+  closeButtonText: {
+    color: "#FFFFFF",
+    fontWeight: "600",
+    fontSize: 16,
+  },
 })
-
-
-
 
