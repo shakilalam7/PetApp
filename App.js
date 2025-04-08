@@ -24,6 +24,7 @@ import ViewPayment from "./components/ViewPayment.js"
 import ReadReviews from "./components/ReadReviews.js"
 import RateReviewScreen from "./components/RateReviewScreen.js"
 import EmergencyService from "./components/EmergencyService.js"
+import SettingsScreens from "./components/SettingsScreens.js"
 
 // Ignore specific warnings
 LogBox.ignoreLogs([
@@ -70,6 +71,7 @@ function App() {
               <Stack.Screen name="ReadReviews" component={ReadReviews} />
               <Stack.Screen name="RateReviewScreen" component={RateReviewScreen} />
               <Stack.Screen name="EmergencyService" component={EmergencyService} />
+              <Stack.Screen name="SettingsScreens" component={SettingsScreens} />
             </Stack.Navigator>
           </NavigationContainer>
         </ThemeProvider>
@@ -79,4 +81,3 @@ function App() {
 }
 
 export default App
-
