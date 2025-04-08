@@ -415,62 +415,106 @@ function Search() {
 }
 
 function Message() {
-  const navigation = useNavigation()
-  const [searchText, setSearchText] = useState("")
-  const { isDarkmode } = useTheme()
-
-  const messageData = [
-    {
-      id: "1",
-      name: "Nissa",
-      message: "Hey! How are you?",
-      time: "1:20PM",
-      avatar: require("../assets/image/dog.jpg"),
-    },
-
-    {
-      id: "2",
-      name: "Laptop",
-      message: "Hey! Can i cancel my the Appointment",
-      time: "2:30PM",
-      avatar: require("../assets/image/minder.png"),
-    },
-
-    {
-      id: "3",
-      name: "Lina",
-      message: "Hey! Are you still coming to pick up the Dog",
-      time: "12:00PM",
-      avatar: require("../assets/image/images.jpeg"),
-    },
-    {
-      id: "4",
-      name: "Ellen",
-      message: "Hey! Thank you",
-      time: "11:00AM",
-      avatar: require("../assets/image/cute_dog.png"),
-    },
-  ]
-
-  const filteredMessage = messageData.filter(
-    (item) =>
-      item.name.toLowerCase().includes(searchText.toLowerCase()) ||
-      item.name.toLowerCase().includes(searchText.toLowerCase()),
-  )
-
-  const renderMessageItem = ({ item }) => (
-    <TouchableOpacity
+  const navigation = useNavigation();
+  const { isDarkmode } = useTheme();
+  const { currentUser } = useAuth();
+  
+  const [conversations, setConversations] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [searchText, setSearchText] = useState("");
+  
+  useEffect(() => {
+    if (!currentUser) return;
+    
+    const database = getDatabase();
+    const conversationsRef = ref(database, `users/${currentUser.uid}/conversations`);
+    
+    const unsubscribe = onValue(conversationsRef, (snapshot) => {
+      if (snapshot.exists()) {
+        const conversationsData = snapshot.val();
+        const conversationsList = Object.keys(conversationsData).map(key => ({
+          id: key,
+          ...conversationsData[key],
+          // Convert timestamp to Date object if it exists
+          lastMessageTimestamp: conversationsData[key].lastMessageTimestamp 
+            ? new Date(conversationsData[key].lastMessageTimestamp) 
+            : new Date()
+        }));
+        
+        // Sort conversations by timestamp (most recent first)
+        conversationsList.sort((a, b) => b.lastMessageTimestamp - a.lastMessageTimestamp);
+        
+        setConversations(conversationsList);
+      } else {
+        setConversations([]);
+      }
+      setLoading(false);
+    });
+    
+    return () => unsubscribe();
+  }, [currentUser]);
+  
+  // Filter conversations based on search text
+  const filteredConversations = conversations.filter(conversation => 
+    conversation.otherUserName.toLowerCase().includes(searchText.toLowerCase())
+  );
+  
+  const navigateToChat = (conversation) => {
+    navigation.navigate("Chat", {
+      name: conversation.otherUserName,
+      recipientId: conversation.otherUserId,
+      // Use a default avatar if none is provided
+      avatar: conversation.otherUserAvatar ? { uri: conversation.otherUserAvatar } : require("../assets/image/placeholder-user.jpg")
+    });
+  };
+  
+  const renderConversationItem = ({ item }) => (
+    <TouchableOpacity 
       style={[styles.messageItem, isDarkmode && styles.darkMessageItem]}
-      onPress={() => navigation.navigate("Chat", { name: item.name, avatar: item.avatar })}
+      onPress={() => navigateToChat(item)}
     >
-      <Image source={item.avatar} style={styles.avatar} />
+      <Image 
+        source={item.otherUserAvatar ? { uri: item.otherUserAvatar } : require("../assets/image/placeholder-user.jpg")} 
+        style={styles.avatar} 
+      />
       <View style={styles.messageContent}>
-        <Text style={[styles.name, isDarkmode && styles.darkText]}>{item.name}</Text>
-        <Text style={[styles.message, isDarkmode && styles.darkMessageText]}>{item.message}</Text>
+        <Text style={[styles.name, isDarkmode && styles.darkText]}>{item.otherUserName}</Text>
+        <Text style={[styles.message, isDarkmode && styles.darkMessageText]} numberOfLines={1}>
+          {item.lastMessage}
+        </Text>
       </View>
-      <Text style={[styles.time, isDarkmode && styles.darkMessageText]}>{item.time}</Text>
+      <Text style={[styles.time, isDarkmode && styles.darkMessageText]}>
+        {formatTime(item.lastMessageTimestamp)}
+      </Text>
+      
+      {item.unreadCount > 0 && (
+        <View style={styles.unreadBadge}>
+          <Text style={styles.unreadBadgeText}>{item.unreadCount}</Text>
+        </View>
+      )}
     </TouchableOpacity>
-  )
+  );
+  
+  // Format timestamp to readable time
+  const formatTime = (timestamp) => {
+    if (!timestamp) return "";
+    
+    const date = new Date(timestamp);
+    const now = new Date();
+    
+    // If today, show time
+    if (date.toDateString() === now.toDateString()) {
+      return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+    
+    // If this year, show month and day
+    if (date.getFullYear() === now.getFullYear()) {
+      return date.toLocaleDateString([], { month: 'short', day: 'numeric' });
+    }
+    
+    // Otherwise show date
+    return date.toLocaleDateString([], { year: 'numeric', month: 'short', day: 'numeric' });
+  };
 
   return (
     <View style={[styles.messageContainer, isDarkmode && styles.darkmodeContainer]}>
@@ -479,23 +523,45 @@ function Message() {
         <Ionicons name="search" size={20} color={isDarkmode ? "white" : "gray"} style={styles.searchIcons} />
         <TextInput
           style={[styles.searchBar, isDarkmode && styles.darkText]}
-          placeholder="Search message..."
+          placeholder="Search messages..."
           placeholderTextColor={isDarkmode ? "#aaa" : "gray"}
           value={searchText}
-          onChangeText={(texts) => setSearchText(texts)}
+          onChangeText={setSearchText}
         />
       </View>
 
       {/* Message List */}
-      <FlatList
-        data={filteredMessage}
-        keyExtractor={(item) => item.id}
-        renderItem={renderMessageItem}
-        contentContainerStyle={styles.messageList}
-        showsVerticalScrollIndicator={false}
-      />
+      {loading ? (
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color={isDarkmode ? "#ffffff" : "#007AFF"} />
+          <Text style={[styles.loadingText, isDarkmode && styles.darkText]}>Loading conversations...</Text>
+        </View>
+      ) : filteredConversations.length > 0 ? (
+        <FlatList
+          data={filteredConversations}
+          keyExtractor={(item) => item.id}
+          renderItem={renderConversationItem}
+          contentContainerStyle={styles.messageList}
+          showsVerticalScrollIndicator={false}
+        />
+      ) : (
+        <View style={styles.emptyContainer}>
+          <Ionicons name="chatbubble-ellipses-outline" size={60} color={isDarkmode ? "#555" : "#ccc"} />
+          <Text style={[styles.emptyText, isDarkmode && styles.darkText]}>No conversations yet</Text>
+          <Text style={[styles.emptySubtext, isDarkmode && styles.darkSubtext]}>
+            Start a conversation by finding users
+          </Text>
+          
+          <TouchableOpacity 
+            style={styles.findUsersButton}
+            onPress={() => navigation.navigate("FindUsers")}
+          >
+            <Text style={styles.findUsersButtonText}>Find Users</Text>
+          </TouchableOpacity>
+        </View>
+      )}
     </View>
-  )
+  );
 }
 
 function User({}) {
@@ -1385,8 +1451,9 @@ const styles = StyleSheet.create({
 
   // New styles for pet management
   loadingContainer: {
-    alignItems: "center",
+    flex: 1,
     justifyContent: "center",
+    alignItems: "center",
     padding: 20,
   },
   loadingText: {
@@ -1408,4 +1475,52 @@ const styles = StyleSheet.create({
   viewPetProfile: {
     // Added this style for pet item touchable
   },
-})
+  
+  // New styles for messaging
+  emptyContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 20,
+  },
+  emptyText: {
+    fontSize: 18,
+    fontWeight: "bold",
+    marginTop: 16,
+  },
+  emptySubtext: {
+    fontSize: 14,
+    color: "#666",
+    textAlign: "center",
+    marginTop: 8,
+  },
+  darkSubtext: {
+    color: "#aaa",
+  },
+  findUsersButton: {
+    backgroundColor: "#1E90FF",
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    borderRadius: 25,
+    marginTop: 20,
+  },
+  findUsersButtonText: {
+    color: "white",
+    fontWeight: "bold",
+    fontSize: 16,
+  },
+  unreadBadge: {
+    backgroundColor: "#FF3B30",
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    justifyContent: "center",
+    alignItems: "center",
+    marginLeft: 5,
+  },
+  unreadBadgeText: {
+    color: "white",
+    fontSize: 12,
+    fontWeight: "bold",
+  },
+});

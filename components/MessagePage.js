@@ -1,116 +1,320 @@
 import { useState, useEffect } from "react"
-import { View, Text, StyleSheet, TextInput, TouchableOpacity, Image, Alert, FlatList, Modal } from "react-native"
+import { View, Text, StyleSheet, TextInput, TouchableOpacity, Image, FlatList, Modal, ActivityIndicator, Animated, Dimensions } from "react-native"
 import { useNavigation } from "@react-navigation/native"
 import { Ionicons } from "@expo/vector-icons"
 import { useTheme } from "./ThemeContent"
+import { getDatabase, ref, push, onValue, serverTimestamp, query, orderByChild, update } from "firebase/database"
+import { useAuth } from "./AuthContext"
+import { BlurView } from "@react-native-community/blur"
 
-export default function MessagePage({route}) {
+export default function MessagePage({ route }) {
   const navigation = useNavigation();
-  const {name, avatar} = route.params; // get minder's info
+  const { name, avatar, recipientId } = route.params; // get recipient's info
   const { isDarkmode } = useTheme();
-
-  const [message, setMessages] = useState([
-    {id: "1", text: "Hello! How is pet doing?", sender: "other"},
-    {id: "2", text: "Hello! Thanks for asking", sender: "me"},
-    {id: "3", text: "Glad to hear", sender: "other"},
-  ]);
-
+  const { currentUser, userData } = useAuth();
+  
+  const [messages, setMessages] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [modalVisible, setModalVisible] = useState(false);
   const [newMessage, setNewMessage] = useState("");
-
+  const [modalAnimation] = useState(new Animated.Value(0));
+  
+  const { height } = Dimensions.get('window');
+  
+  // Animate modal when visibility changes
+  useEffect(() => {
+    if (modalVisible) {
+      Animated.spring(modalAnimation, {
+        toValue: 1,
+        useNativeDriver: true,
+        tension: 65,
+        friction: 10
+      }).start();
+    } else {
+      Animated.timing(modalAnimation, {
+        toValue: 0,
+        duration: 200,
+        useNativeDriver: true
+      }).start();
+    }
+  }, [modalVisible]);
+  
+  // Get or create a conversation ID between the two users
+  const getConversationId = () => {
+    // Sort IDs to ensure the same conversation ID regardless of who initiates
+    const sortedIds = [currentUser.uid, recipientId].sort();
+    return `${sortedIds[0]}_${sortedIds[1]}`;
+  };
+  
+  useEffect(() => {
+    if (!currentUser || !recipientId) return;
+    
+    const conversationId = getConversationId();
+    const database = getDatabase();
+    const messagesRef = ref(database, `conversations/${conversationId}/messages`);
+    
+    // Listen for new messages
+    const unsubscribe = onValue(messagesRef, (snapshot) => {
+      if (snapshot.exists()) {
+        const messagesData = snapshot.val();
+        const messagesList = Object.keys(messagesData).map(key => ({
+          id: key,
+          ...messagesData[key],
+          // Convert timestamp to Date object if it exists
+          timestamp: messagesData[key].timestamp ? new Date(messagesData[key].timestamp) : new Date()
+        }));
+        
+        // Sort messages by timestamp
+        messagesList.sort((a, b) => a.timestamp - b.timestamp);
+        
+        setMessages(messagesList);
+      } else {
+        setMessages([]);
+      }
+      setLoading(false);
+    });
+    
+    // Cleanup listener on unmount
+    return () => unsubscribe();
+  }, [currentUser, recipientId]);
+  
   const sendMessage = () => {
-    if (newMessage.trim() === "") return;
-    setMessages((prevMessages) => [...prevMessages, 
-      {id: Date.now().toString(), text: newMessage, sender: "me"},]);
-
+    if (newMessage.trim() === "" || !currentUser || !recipientId) return;
+    
+    const conversationId = getConversationId();
+    const database = getDatabase();
+    const messagesRef = ref(database, `conversations/${conversationId}/messages`);
+    
+    // Create message object
+    const messageData = {
+      text: newMessage,
+      senderId: currentUser.uid,
+      senderName: userData?.username || currentUser.displayName || "User",
+      recipientId: recipientId,
+      timestamp: new Date().toISOString(),
+      read: false
+    };
+    
+    // Push message to database
+    push(messagesRef, messageData)
+      .then(() => {
+        console.log("Message sent successfully");
+        
+        // Also update conversation metadata for both users
+        updateConversationMetadata(conversationId, messageData);
+      })
+      .catch(error => {
+        console.error("Error sending message:", error);
+      });
+    
     setNewMessage("");
   };
-
+  
+  // Update conversation metadata for both users
+  const updateConversationMetadata = (conversationId, messageData) => {
+    const database = getDatabase();
+    
+    // Update sender's conversations list
+    const senderConversationsRef = ref(
+      database, 
+      `users/${currentUser.uid}/conversations/${conversationId}`
+    );
+    
+    // Update recipient's conversations list
+    const recipientConversationsRef = ref(
+      database, 
+      `users/${recipientId}/conversations/${conversationId}`
+    );
+    
+    const conversationData = {
+      lastMessage: messageData.text,
+      lastMessageTimestamp: messageData.timestamp,
+      otherUserId: recipientId,
+      otherUserName: name,
+      unreadCount: 0 // Sender has read all messages
+    };
+    
+    const recipientConversationData = {
+      lastMessage: messageData.text,
+      lastMessageTimestamp: messageData.timestamp,
+      otherUserId: currentUser.uid,
+      otherUserName: userData?.username || currentUser.displayName || "User",
+      // Increment unread count for recipient
+      unreadCount: 1 
+    };
+    
+    // Update both users' conversation metadata
+    update(senderConversationsRef, conversationData);
+    update(recipientConversationsRef, recipientConversationData);
+  };
+  
+  // Format timestamp to readable time
+  const formatTime = (timestamp) => {
+    if (!timestamp) return "";
+    
+    const date = new Date(timestamp);
+    return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  };
+  
+  // Modal animation styles
+  const modalTranslateY = modalAnimation.interpolate({
+    inputRange: [0, 1],
+    outputRange: [height, 0]
+  });
+  
   return (
-      <View style={[styles.container, isDarkmode && styles.darkContainer]}>
-
-          {/* header */}
+    <View style={[styles.container, isDarkmode && styles.darkContainer]}>
+      {/* header */}
       <View style={[styles.header, isDarkmode && styles.darkHeader]}>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <View style={styles.f_arrow}>
-            <Ionicons name="arrow-back" size={24} color={isDarkmode ? "white" : "black"}/>
-          </View>
+        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+          <Ionicons name="arrow-back" size={24} color={isDarkmode ? "white" : "black"}/>
         </TouchableOpacity>
 
-        <Image source={avatar} style={styles.avatar}/>
+        <Image source={typeof avatar === 'string' ? { uri: avatar } : avatar} style={styles.avatar}/>
         <Text style={[styles.headerTitle, isDarkmode && styles.darkText]}>{name}</Text>
+        
+        <TouchableOpacity style={styles.headerButton}>
+          <Ionicons name="call-outline" size={22} color={isDarkmode ? "white" : "black"} />
+        </TouchableOpacity>
+        
+        <TouchableOpacity style={styles.headerButton}>
+          <Ionicons name="videocam-outline" size={22} color={isDarkmode ? "white" : "black"} />
+        </TouchableOpacity>
       </View>
 
       {/* message list */}
-      <FlatList 
-        data={message} 
-        keyExtractor={(item) => item.id}
-        renderItem={({item}) => (
-          <View style={[
-            styles.messageBubble, 
-            item.sender === "me" 
-              ? [styles.myMessage, isDarkmode && styles.darkMyMessage] 
-              : [styles.otherMessage, isDarkmode && styles.darkOtherMessage]
-          ]}>
-            <Text style={[styles.messageText, isDarkmode && styles.darkText]}>
-              {item.text}
-            </Text>
-          </View>
-        )}
-        contentContainerStyle={styles.messageContainer} 
-      />
+      {loading ? (
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color={isDarkmode ? "#ffffff" : "#007AFF"} />
+          <Text style={[styles.loadingText, isDarkmode && styles.darkText]}>Loading messages...</Text>
+        </View>
+      ) : (
+        <FlatList 
+          data={messages} 
+          keyExtractor={(item) => item.id}
+          renderItem={({item}) => (
+            <View style={[
+              styles.messageBubble, 
+              item.senderId === currentUser.uid 
+                ? [styles.myMessage, isDarkmode && styles.darkMyMessage] 
+                : [styles.otherMessage, isDarkmode && styles.darkOtherMessage]
+            ]}>
+              <Text style={[styles.messageText, isDarkmode && styles.darkText]}>
+                {item.text}
+              </Text>
+              <Text style={[styles.messageTime, isDarkmode && styles.darkMessageTime]}>
+                {formatTime(item.timestamp)}
+              </Text>
+            </View>
+          )}
+          contentContainerStyle={styles.messageContainer}
+          inverted={false}
+        />
+      )}
 
       {/* Input fields */}
       <View style={[styles.inputContainer, isDarkmode && styles.darkInputContainer]}>
         <TouchableOpacity onPress={() => setModalVisible(true)} style={styles.plusButton}>
-          <Ionicons name="add-outline" size={24} color={isDarkmode ? "white" : "black"}/>
+          <Ionicons name="add-circle" size={28} color={isDarkmode ? "#4F8EF7" : "#007AFF"}/>
         </TouchableOpacity>
 
-        <TextInput 
-          style={[styles.input, isDarkmode && styles.darkInput]} 
-          placeholder="Type a message..."
-          placeholderTextColor={isDarkmode ? "#aaa" : "#999"}
-          value={newMessage}
-          onChangeText={setNewMessage}
-        />
+        <View style={[styles.inputWrapper, isDarkmode && styles.darkInputWrapper]}>
+          <TextInput 
+            style={[styles.input, isDarkmode && styles.darkInput]} 
+            placeholder="Message"
+            placeholderTextColor={isDarkmode ? "#aaa" : "#999"}
+            value={newMessage}
+            onChangeText={setNewMessage}
+            multiline
+          />
+          
+          <TouchableOpacity style={styles.emojiButton}>
+            <Ionicons name="happy-outline" size={24} color={isDarkmode ? "#aaa" : "#666"} />
+          </TouchableOpacity>
+        </View>
 
-        <TouchableOpacity onPress={sendMessage} style={[styles.sendButton, isDarkmode && styles.darkSendButton]}>
-          <Ionicons name="send" size={24} color={isDarkmode ? "white" : "black"}/>
+        <TouchableOpacity 
+          onPress={sendMessage} 
+          style={[
+            styles.sendButton, 
+            isDarkmode && styles.darkSendButton,
+            !newMessage.trim() && styles.disabledSendButton
+          ]}
+          disabled={!newMessage.trim()}
+        >
+          <Ionicons name="send" size={20} color="white"/>
         </TouchableOpacity>
       </View>
 
-      {/* open camera, share location and images */}
+      {/* Modern action sheet for camera, location, etc. */}
       <Modal 
         visible={modalVisible}
-        animationType="slide"
+        animationType="none"
         transparent
+        onRequestClose={() => setModalVisible(false)}
       >
-        <View style={styles.modalOverlay}>
-          <View style={[styles.modalContainer, isDarkmode && styles.darkModalContainer]}>
-            <TouchableOpacity onPress={() => alert("Share Live Location")} style={styles.modalButton}>
-              <Ionicons name="location-outline" size={24} color={isDarkmode ? "white" : "black"}/>
-              <Text style={[styles.modalText, isDarkmode && styles.darkText]}>Share Live Location</Text>
-            </TouchableOpacity>
+        <TouchableOpacity 
+          style={styles.modalOverlay} 
+          activeOpacity={1}
+          onPress={() => setModalVisible(false)}
+        >
+          <Animated.View 
+            style={[
+              styles.modalContainer, 
+              isDarkmode && styles.darkModalContainer,
+              { transform: [{ translateY: modalTranslateY }] }
+            ]}
+          >
+            <View style={styles.modalHeader}>
+              <View style={styles.modalHandleBar} />
+            </View>
+            
+            <View style={styles.modalContent}>
+              <TouchableOpacity style={styles.modalButton} onPress={() => alert("Share Live Location")}>
+                <View style={[styles.iconCircle, { backgroundColor: '#4CD964' }]}>
+                  <Ionicons name="location-outline" size={24} color="white" />
+                </View>
+                <Text style={[styles.modalButtonText, isDarkmode && styles.darkText]}>Share Live Location</Text>
+              </TouchableOpacity>
 
-            <TouchableOpacity onPress={() => alert("Open Camera")} style={styles.modalButton}>
-              <Ionicons name="camera-outline" size={24} color={isDarkmode ? "white" : "black"}/>
-              <Text style={[styles.modalText, isDarkmode && styles.darkText]}>Open Camera</Text>
-            </TouchableOpacity>
+              <TouchableOpacity style={styles.modalButton} onPress={() => alert("Open Camera")}>
+                <View style={[styles.iconCircle, { backgroundColor: '#FF9500' }]}>
+                  <Ionicons name="camera-outline" size={24} color="white" />
+                </View>
+                <Text style={[styles.modalButtonText, isDarkmode && styles.darkText]}>Open Camera</Text>
+              </TouchableOpacity>
 
-            <TouchableOpacity onPress={() => alert("Photos")} style={styles.modalButton}>
-              <Ionicons name="images-outline" size={24} color={isDarkmode ? "white" : "black"}/>
-              <Text style={[styles.modalText, isDarkmode && styles.darkText]}>Photos</Text>
-            </TouchableOpacity>
+              <TouchableOpacity style={styles.modalButton} onPress={() => alert("Photos")}>
+                <View style={[styles.iconCircle, { backgroundColor: '#007AFF' }]}>
+                  <Ionicons name="images-outline" size={24} color="white" />
+                </View>
+                <Text style={[styles.modalButtonText, isDarkmode && styles.darkText]}>Photos</Text>
+              </TouchableOpacity>
+              
+              <TouchableOpacity style={styles.modalButton} onPress={() => alert("Send Document")}>
+                <View style={[styles.iconCircle, { backgroundColor: '#FF3B30' }]}>
+                  <Ionicons name="document-outline" size={24} color="white" />
+                </View>
+                <Text style={[styles.modalButtonText, isDarkmode && styles.darkText]}>Document</Text>
+              </TouchableOpacity>
+              
+              <TouchableOpacity style={styles.modalButton} onPress={() => alert("Send Audio")}>
+                <View style={[styles.iconCircle, { backgroundColor: '#5856D6' }]}>
+                  <Ionicons name="mic-outline" size={24} color="white" />
+                </View>
+                <Text style={[styles.modalButtonText, isDarkmode && styles.darkText]}>Audio</Text>
+              </TouchableOpacity>
+            </View>
 
-            {/* Close modal */}
+            {/* Close button */}
             <TouchableOpacity 
               style={[styles.closeModal, isDarkmode && styles.darkCloseModal]} 
               onPress={() => setModalVisible(false)}
             >
               <Text style={styles.closeText}>Close</Text>
             </TouchableOpacity>
-          </View>
-        </View>
+          </Animated.View>
+        </TouchableOpacity>
       </Modal>
     </View>
   );
@@ -127,25 +331,33 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: "center",
-    padding: 40,
+    paddingHorizontal: 16,
+    paddingTop: 50,
+    paddingBottom: 10,
     borderBottomWidth: 1,
-    borderBottomColor: '#ddd'
+    borderBottomColor: '#eee'
   },
   darkHeader: {
     borderBottomColor: '#333'
+  },
+  backButton: {
+    padding: 8,
+  },
+  headerButton: {
+    padding: 8,
+    marginLeft: 8,
   },
   avatar: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    marginLeft: 15,
-    top: 23
+    marginLeft: 8
   },
   headerTitle: {
     fontSize: 18, 
     fontWeight: 'bold',
-    marginLeft: 10,
-    top: 23
+    marginLeft: 12,
+    flex: 1
   },
   darkText: {
     color: 'white'
@@ -154,69 +366,91 @@ const styles = StyleSheet.create({
     padding: 10
   },
   messageBubble: {
-    padding: 10,
-    borderRadius: 10,
+    padding: 12,
+    borderRadius: 18,
     marginBottom: 10,
     maxWidth: "70%"
   },
   myMessage: {
     alignSelf: "flex-end",
-    backgroundColor: "#DCF8C6"
+    backgroundColor: "#0084FF",
+    borderTopRightRadius: 4
   },
   darkMyMessage: {
     backgroundColor: "#0B6623" // Darker green for dark mode
   },
   otherMessage: {
     alignSelf: 'flex-start',
-    backgroundColor: '#eee'
+    backgroundColor: '#F0F0F0',
+    borderTopLeftRadius: 4
   },
   darkOtherMessage: {
     backgroundColor: '#333'
   },
   messageText: {
     fontSize: 16,
+    color: '#fff'
+  },
+  messageTime: {
+    fontSize: 11,
+    color: 'rgba(255, 255, 255, 0.7)',
+    alignSelf: 'flex-end',
+    marginTop: 4
+  },
+  darkMessageTime: {
+    color: 'rgba(255, 255, 255, 0.7)'
   },
   inputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
     borderTopWidth: 1,
-    borderTopColor: '#ddd',
-    bottom: 30,
+    borderTopColor: '#eee',
   },
   darkInputContainer: {
     borderTopColor: '#333'
   },
+  inputWrapper: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#f0f0f0',
+    borderRadius: 20,
+    paddingHorizontal: 12,
+    marginHorizontal: 8
+  },
+  darkInputWrapper: {
+    backgroundColor: '#333'
+  },
   input: {
     flex: 1,
     fontSize: 16,
-    padding: 10,
-    backgroundColor: '#f0f0f0',
-    borderRadius: 20
+    paddingVertical: 8,
+    maxHeight: 100
   },
   darkInput: {
-    backgroundColor: '#333',
     color: 'white'
   },
+  emojiButton: {
+    padding: 4
+  },
   sendButton: {
-    marginLeft: 10,
     backgroundColor: '#007AFF',
-    paddingVertical: 12,
-    paddingHorizontal: 15,
-    padding: 10,
-    borderRadius: 20,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center'
   },
   darkSendButton: {
     backgroundColor: '#0055AA' // Darker blue for dark mode
   },
-  f_arrow: {
-    top: 25,
-    right: 10
+  disabledSendButton: {
+    backgroundColor: '#B0C4DE',
+    opacity: 0.7
   },
   plusButton: {
-    marginRight: 10,
     alignItems: 'center',
     justifyContent: 'center'
   },
@@ -229,40 +463,66 @@ const styles = StyleSheet.create({
   },
   modalContainer: {
     backgroundColor: '#fff',
-    padding: 20,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
-    alignItems: "center"
+    overflow: 'hidden'
   },
   darkModalContainer: {
-    backgroundColor: '#222'
+    backgroundColor: '#1C1C1E'
+  },
+  modalHeader: {
+    alignItems: 'center',
+    paddingVertical: 12
+  },
+  modalHandleBar: {
+    width: 40,
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: '#DCDCDC'
+  },
+  modalContent: {
+    paddingHorizontal: 20,
+    paddingBottom: 20
   },
   modalButton: {
     flexDirection: "row",
     alignItems: 'center',
-    padding: 15,
-    width: '100%'
+    paddingVertical: 16
   },
-  modalText: {
-    fontSize: 18,
-    marginLeft: 10
+  iconCircle: {
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 16
+  },
+  modalButtonText: {
+    fontSize: 17,
+    fontWeight: '500'
   },
   closeModal: {
-    padding: 15,
-    width: "100%",
-    alignItems: 'center',
     borderTopWidth: 1,
-    borderColor: '#ddd',
+    borderColor: '#eee',
+    paddingVertical: 16,
+    alignItems: 'center'
   },
   darkCloseModal: {
-    borderColor: '#444'
+    borderColor: '#333'
   },
   closeText: {
-    fontSize: 18,
-    color: "white",
-    backgroundColor: 'blue',
-    padding: 10,
-    borderRadius: 50,
-    fontWeight: 'bold'
+    fontSize: 17,
+    fontWeight: '600',
+    color: "#007AFF"
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center'
+  },
+  loadingText: {
+    marginTop: 10,
+    fontSize: 16,
+    color: '#666'
   }
-})
+});
