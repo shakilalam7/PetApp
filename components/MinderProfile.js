@@ -115,8 +115,7 @@ function HomeScreen() {
     })
   }
   const navigateToEmergencyService = () => {
-    navigation.navigate("EmergencyService", {
-    })
+    navigation.navigate("EmergencyService", {})
   }
 
   const navigatetoReadReviews = () => {
@@ -204,7 +203,7 @@ function HomeScreen() {
                 <Text style={styles.buttonText}>Get Help</Text>
               </TouchableOpacity>
             </View>
-            </View>
+          </View>
 
           {/* modal for activity details*/}
           <Modal
@@ -249,6 +248,55 @@ function Search() {
   const { isDarkmode } = useTheme()
   const { currentUser } = useAuth()
 
+  // Add this array of card data
+  const cardData = [
+    {
+      id: "edit-profile",
+      title: "Edit Profile",
+      image: require("../assets/image/cute_dog.png"),
+      onPress: () => navigation.navigate("MindersEditPage"),
+    },
+    {
+      id: "messages",
+      title: "Messages",
+      image: require("../assets/image/cute_dog.png"),
+      onPress: () => navigation.navigate("Message"),
+    },
+    {
+      id: "profile",
+      title: "Profile",
+      image: require("../assets/image/cute_dog.png"),
+      onPress: () => navigation.navigate("User"),
+    },
+    {
+      id: "read-reviews",
+      title: "Read Reviews",
+      image: require("../assets/image/cute_dog.png"),
+      onPress: () => navigation.navigate("ReadReviews", { minderId: currentUser?.uid || "all" }),
+    },
+    {
+      id: "settings",
+      title: "Settings",
+      image: require("../assets/image/cute_dog.png"),
+      onPress: () => navigation.navigate("Settings"),
+    },
+    {
+      id: "view-payments",
+      title: "View Payments",
+      image: require("../assets/image/cute_dog.png"),
+      onPress: () => navigation.navigate("ViewPayment", { hourlyRate: 24 }),
+    },
+    {
+      id: "view-bookings",
+      title: "View Bookings",
+      image: require("../assets/image/cute_dog.png"),
+      onPress: () => navigation.navigate("BookingApprovalScreen"),
+    },
+  ]
+
+  // Filter cards based on search text
+  const filteredCards = cardData.filter((card) => card.title.toLowerCase().includes(searchText.toLowerCase()))
+
   return (
     <GestureHandlerRootView>
       <View style={[styles.Search_container, isDarkmode && styles.darkmodeContainer]}>
@@ -260,7 +308,7 @@ function Search() {
             placeholderTextColor={isDarkmode ? "#aaa" : "gray"}
             value={searchText}
             onChangeText={(texts) => setSearchText(texts)}
-          ></TextInput>
+          />
         </View>
 
         <View style={styles.browseContainer}>
@@ -274,61 +322,16 @@ function Search() {
 
         {/* search cards*/}
         <ScrollView contentContainerStyle={styles.cardsContainer}>
-          <TouchableOpacity
-            style={[styles.searchCard, isDarkmode && styles.darkSearchCard]}
-            onPress={() => navigation.navigate("MindersEditPage")}
-          >
-            <Image style={styles.cardImage} source={require("../assets/image/cute_dog.png")} />
-            <Text style={[styles.cardTitle, isDarkmode && styles.darkText]}>Edit Profile</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.searchCard, isDarkmode && styles.darkSearchCard]}
-            onPress={() => navigation.navigate("Message")}
-          >
-            <Image style={styles.cardImage} source={require("../assets/image/cute_dog.png")} />
-            <Text style={[styles.cardTitle, isDarkmode && styles.darkText]}>Messages</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.searchCard, isDarkmode && styles.darkSearchCard]}
-            onPress={() => navigation.navigate("User")}
-          >
-            <Image style={styles.cardImage} source={require("../assets/image/cute_dog.png")} />
-            <Text style={[styles.cardTitle, isDarkmode && styles.darkText]}>Profile</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.searchCard, isDarkmode && styles.darkSearchCard]}
-            onPress={() => navigation.navigate("ReadReviews", { minderId: currentUser?.uid || "all" })}
-          >
-            <Image style={styles.cardImage} source={require("../assets/image/cute_dog.png")} />
-            <Text style={[styles.cardTitle, isDarkmode && styles.darkText]}>Read Reviews</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.searchCard, isDarkmode && styles.darkSearchCard]}
-            onPress={() => navigation.navigate("Settings")}
-          >
-            <Image style={styles.cardImage} source={require("../assets/image/cute_dog.png")} />
-            <Text style={[styles.cardTitle, isDarkmode && styles.darkText]}>Settings</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.searchCard, isDarkmode && styles.darkSearchCard]}
-            onPress={() => navigation.navigate("ViewPayment", { hourlyRate: 24 })}
-          >
-            <Image style={styles.cardImage} source={require("../assets/image/cute_dog.png")} />
-            <Text style={[styles.cardTitle, isDarkmode && styles.darkText]}>View Payments</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.searchCard, isDarkmode && styles.darkSearchCard]}
-            onPress={() => navigation.navigate("BookingApprovalScreen")}
-          >
-            <Image style={styles.cardImage} source={require("../assets/image/cute_dog.png")} />
-            <Text style={[styles.cardTitle, isDarkmode && styles.darkText]}>View Bookings</Text>
-          </TouchableOpacity>
+          {filteredCards.map((card) => (
+            <TouchableOpacity
+              key={card.id}
+              style={[styles.searchCard, isDarkmode && styles.darkSearchCard]}
+              onPress={card.onPress}
+            >
+              <Image style={styles.cardImage} source={card.image} />
+              <Text style={[styles.cardTitle, isDarkmode && styles.darkText]}>{card.title}</Text>
+            </TouchableOpacity>
+          ))}
         </ScrollView>
       </View>
     </GestureHandlerRootView>
@@ -418,8 +421,6 @@ function Message() {
     </View>
   )
 }
-
-
 
 function User() {
   const navigation = useNavigation()
@@ -1390,4 +1391,3 @@ const styles = StyleSheet.create({
     borderBottomColor: "#555",
   },
 })
-

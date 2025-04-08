@@ -323,6 +323,56 @@ function Search() {
   const navigation = useNavigation()
   const { isDarkmode } = useTheme()
 
+  // Add this array of card data
+  const cardData = [
+    {
+      id: "add-pet",
+      title: "Add Pet",
+      image: require("../assets/image/cute_dog.png"),
+      onPress: () => navigation.navigate("AddPet"),
+    },
+    {
+      id: "add-booking",
+      title: "Add Booking",
+      image: require("../assets/image/cute_dog.png"),
+      onPress: () => navigation.navigate("BookingScreen"),
+    },
+    {
+      id: "available-minders",
+      title: "Available Minders",
+      image: require("../assets/image/cute_dog.png"),
+      onPress: () => navigation.navigate("AvailableMinders"),
+    },
+    {
+      id: "messages",
+      title: "Messages",
+      image: require("../assets/image/cute_dog.png"),
+      onPress: () => navigation.navigate("Message"),
+    },
+    {
+      id: "profile",
+      title: "Profile",
+      image: require("../assets/image/cute_dog.png"),
+      onPress: () => navigation.navigate("User"),
+    },
+    {
+      id: "rate-minder",
+      title: "Rate Minder",
+      image: require("../assets/image/cute_dog.png"),
+      onPress: () =>
+        navigation.navigate("RateReviewScreen", { minderId: "sample-minder-id", minderName: "Rate Your Minder" }),
+    },
+    {
+      id: "settings",
+      title: "Settings",
+      image: require("../assets/image/cute_dog.png"),
+      onPress: () => navigation.navigate("Settings"),
+    },
+  ]
+
+  // Filter cards based on search text
+  const filteredCards = cardData.filter((card) => card.title.toLowerCase().includes(searchText.toLowerCase()))
+
   return (
     <GestureHandlerRootView>
       <View style={[styles.Search_container, isDarkmode && styles.darkmodeContainer]}>
@@ -348,63 +398,16 @@ function Search() {
 
         {/* search cards*/}
         <ScrollView contentContainerStyle={styles.cardsContainer}>
-          <TouchableOpacity
-            style={[styles.searchCard, isDarkmode && styles.darkSearchCard]}
-            onPress={() => navigation.navigate("AddPet")}
-          >
-            <Image style={styles.cardImage} source={require("../assets/image/cute_dog.png")} />
-            <Text style={[styles.cardTitle, isDarkmode && styles.darkText]}>Add Pet</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.searchCard, isDarkmode && styles.darkSearchCard]}
-            onPress={() => navigation.navigate("BookingScreen")}
-          >
-            <Image style={styles.cardImage} source={require("../assets/image/cute_dog.png")} />
-            <Text style={[styles.cardTitle, isDarkmode && styles.darkText]}>Add Booking</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.searchCard, isDarkmode && styles.darkSearchCard]}
-            onPress={() => navigation.navigate("AvailableMinders")}
-          >
-            <Image style={styles.cardImage} source={require("../assets/image/cute_dog.png")} />
-            <Text style={[styles.cardTitle, isDarkmode && styles.darkText]}>Available Minders</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.searchCard, isDarkmode && styles.darkSearchCard]}
-            onPress={() => navigation.navigate("Message")}
-          >
-            <Image style={styles.cardImage} source={require("../assets/image/cute_dog.png")} />
-            <Text style={[styles.cardTitle, isDarkmode && styles.darkText]}>Messages</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.searchCard, isDarkmode && styles.darkSearchCard]}
-            onPress={() => navigation.navigate("User")}
-          >
-            <Image style={styles.cardImage} source={require("../assets/image/cute_dog.png")} />
-            <Text style={[styles.cardTitle, isDarkmode && styles.darkText]}>Profile</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.searchCard, isDarkmode && styles.darkSearchCard]}
-            onPress={() =>
-              navigation.navigate("RateReviewScreen", { minderId: "sample-minder-id", minderName: "Rate Your Minder" })
-            }
-          >
-            <Image style={styles.cardImage} source={require("../assets/image/cute_dog.png")} />
-            <Text style={[styles.cardTitle, isDarkmode && styles.darkText]}>Rate Minder</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.searchCard, isDarkmode && styles.darkSearchCard]}
-            onPress={() => navigation.navigate("Settings")}
-          >
-            <Image style={styles.cardImage} source={require("../assets/image/cute_dog.png")} />
-            <Text style={[styles.cardTitle, isDarkmode && styles.darkText]}>Settings</Text>
-          </TouchableOpacity>
+          {filteredCards.map((card) => (
+            <TouchableOpacity
+              key={card.id}
+              style={[styles.searchCard, isDarkmode && styles.darkSearchCard]}
+              onPress={card.onPress}
+            >
+              <Image style={styles.cardImage} source={card.image} />
+              <Text style={[styles.cardTitle, isDarkmode && styles.darkText]}>{card.title}</Text>
+            </TouchableOpacity>
+          ))}
         </ScrollView>
       </View>
     </GestureHandlerRootView>
@@ -1398,4 +1401,3 @@ const styles = StyleSheet.create({
     // Added this style for pet item touchable
   },
 })
-
