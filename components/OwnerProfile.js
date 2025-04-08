@@ -683,6 +683,7 @@ function User({}) {
   )
 }
 
+// Modify the Settings function to navigate to the SettingsScreens component
 function Settings() {
   const navigation = useNavigation()
   const { isDarkmode, toggleTheme } = useTheme()
@@ -706,6 +707,10 @@ function Settings() {
 
   const handleAppearance = () => {
     toggleTheme()
+  }
+
+  const navigateToAdvancedSettings = () => {
+    navigation.navigate("SettingsScreens")
   }
 
   return (
@@ -757,7 +762,10 @@ function Settings() {
         <Text style={[styles.optionText, isDarkmode && styles.darkText]}>Help & Support</Text>
       </TouchableOpacity>
 
-      <TouchableOpacity style={[styles.settingsOptions, isDarkmode && styles.darkSettingsOptions]}>
+      <TouchableOpacity
+        style={[styles.settingsOptions, isDarkmode && styles.darkSettingsOptions]}
+        onPress={navigateToAdvancedSettings}
+      >
         <Ionicons name="cog-outline" size={24} color={isDarkmode ? "white" : "black"} />
         <Text style={[styles.optionText, isDarkmode && styles.darkText]}>System Settings</Text>
       </TouchableOpacity>

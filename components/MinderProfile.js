@@ -257,6 +257,12 @@ function Search() {
       onPress: () => navigation.navigate("MindersEditPage"),
     },
     {
+      id: "emergency",
+      title: "Emergency",
+      image: require("../assets/image/cute_dog.png"),
+      onPress: () => navigation.navigate("EmergencyService"),
+    },
+    {
       id: "messages",
       title: "Messages",
       image: require("../assets/image/cute_dog.png"),
@@ -394,31 +400,6 @@ function Message() {
       </View>
       <Text style={[styles.time, isDarkmode && styles.darkMessageText]}>{item.time}</Text>
     </TouchableOpacity>
-  )
-
-  return (
-    <View style={[styles.messageContainer, isDarkmode && styles.darkmodeContainer]}>
-      {/* search bar */}
-      <View style={[styles.searchBarContainers, isDarkmode && styles.darkSearchBarContainer]}>
-        <Ionicons name="search" size={20} color={isDarkmode ? "white" : "gray"} style={styles.searchIcons} />
-        <TextInput
-          style={[styles.searchBar, isDarkmode && styles.darkText]}
-          placeholder="Search message..."
-          placeholderTextColor={isDarkmode ? "#aaa" : "gray"}
-          value={searchText}
-          onChangeText={(texts) => setSearchText(texts)}
-        />
-      </View>
-
-      {/* Message List */}
-      <FlatList
-        data={filteredMessage}
-        keyExtractor={(item) => item.id}
-        renderItem={renderMessageItem}
-        contentContainerStyle={styles.messageList}
-        showsVerticalScrollIndicator={false}
-      />
-    </View>
   )
 }
 
@@ -628,6 +609,7 @@ function User() {
   )
 }
 
+// Modify the Settings function to navigate to the SettingsScreens component
 function Settings() {
   const navigation = useNavigation()
   const { isDarkmode, toggleTheme } = useTheme()
@@ -648,6 +630,11 @@ function Settings() {
   const handleAppearance = () => {
     toggleTheme()
   }
+
+  const navigateToAdvancedSettings = () => {
+    navigation.navigate("SettingsScreens")
+  }
+
   return (
     <View style={[styles.settingsContainer, isDarkmode && styles.darkmodeContainer]}>
       <Text style={[styles.settingsHeader, isDarkmode && styles.darkTextHeader]}>Settings</Text>
@@ -692,7 +679,10 @@ function Settings() {
         <Text style={[styles.optionText, isDarkmode && styles.darkText]}>Help & Support</Text>
       </TouchableOpacity>
 
-      <TouchableOpacity style={[styles.settingsOptions, isDarkmode && styles.darkSettingsOptions]}>
+      <TouchableOpacity
+        style={[styles.settingsOptions, isDarkmode && styles.darkSettingsOptions]}
+        onPress={navigateToAdvancedSettings}
+      >
         <Ionicons name="cog-outline" size={24} color={isDarkmode ? "white" : "black"}></Ionicons>
         <Text style={[styles.optionText, isDarkmode && styles.darkText]}>System Settings</Text>
       </TouchableOpacity>
