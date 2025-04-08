@@ -2,74 +2,66 @@
 
 import { useState } from "react"
 import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  Image,
-  ScrollView,
+  TextInput,
   Alert,
-  KeyboardAvoidingView,
-  Platform,
+  StyleSheet,
+  View,
+  TouchableOpacity,
+  Text,
+  SafeAreaView,
+  StatusBar,
+  Image,
 } from "react-native"
-import { TextInput } from "react-native-gesture-handler"
-import { useNavigation } from "@react-navigation/native"
+import { send } from "@emailjs/react-native"
 import { Ionicons } from "@expo/vector-icons"
+import { useNavigation } from "@react-navigation/native"
 import { useTheme } from "./ThemeContent"
 
 export default function EmergencyService() {
   const navigation = useNavigation()
-  const { isDarkmode } = useTheme()
   const [name, setName] = useState("")
   const [email, setEmail] = useState("")
-  const [description, setDescription] = useState("")
-  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [message, setMessage] = useState("")
+  const { isDarkmode } = useTheme()
 
-  const handleSubmit = () => {
-    // Validate inputs
-    if (!name.trim() || !email.trim() || !description.trim()) {
-      Alert.alert("Missing Information", "Please fill in all fields")
+  const handleSend = async () => {
+    const templateParams = {
+      name: name,
+      email: email,
+      message: message,
+    }
+
+    if (!name || !email || !message) {
+      Alert.alert("Error", "Please fill out all the fields before submitting form")
       return
     }
 
-    // Email validation
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-    if (!emailRegex.test(email)) {
-      Alert.alert("Invalid Email", "Please enter a valid email address")
-      return
+    try {
+      await send("service_hgsmv4m", "template_aibp4ve", templateParams, {
+        publicKey: "hZ5MG3KKtS3vnvcBV",
+      })
+
+      Alert.alert("Success", "Message successfully sent")
+    } catch (error) {
+      console.error("Message error", error)
+      Alert.alert("Error", error.text || "Failed to send")
     }
+  }
 
-    setIsSubmitting(true)
-
-    // Simulate API call
-    setTimeout(() => {
-      setIsSubmitting(false)
-      Alert.alert(
-        "Emergency Request Sent",
-        "We have received your emergency request. A pet care specialist will contact you shortly.",
-        [
-          {
-            text: "OK",
-            onPress: () => navigation.goBack(),
-          },
-        ],
-      )
-    }, 1500)
+  const handleBack = () => {
+    navigation.goBack()
   }
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
-      style={[styles.container, isDarkmode && styles.darkContainer]}
-    >
-      <ScrollView contentContainerStyle={styles.scrollContent}>
+    <SafeAreaView style={[styles.safeArea, isDarkmode ? styles.darkSafeArea : styles.lightSafeArea]}>
+      <StatusBar barStyle={isDarkmode ? "light-content" : "dark-content"} />
+      <View style={[styles.container, isDarkmode ? styles.darkContainer : styles.lightContainer]}>
         {/* Header with back button */}
         <View style={styles.header}>
-          <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
+          <TouchableOpacity onPress={handleBack} style={styles.backButton}>
             <Ionicons name="arrow-back" size={24} color={isDarkmode ? "white" : "black"} />
           </TouchableOpacity>
-          <Text style={[styles.headerTitle, isDarkmode && styles.darkText]}>Emergency Contact</Text>
-          <View style={styles.placeholder} />
+          <Text style={[styles.headerTitle, isDarkmode ? styles.darkText : styles.lightText]}>Emergency Contact</Text>
         </View>
 
         {/* Emergency icon */}
@@ -77,217 +69,185 @@ export default function EmergencyService() {
           <Image
             source={require("../assets/image/emergency-icon.png")}
             style={styles.emergencyIcon}
-            defaultSource={require("../assets/image/cute_dog.png")} // Fallback to cute dog if emergency icon not found
+            resizeMode="contain"
           />
         </View>
 
-        <View style={styles.formContainer}>
-          <Text style={[styles.formLabel, isDarkmode && styles.darkText]}>
-            Please provide your details for emergency assistance
-          </Text>
+        <Text style={[styles.subtitle, isDarkmode ? styles.darkText : styles.lightText]}>
+          Please provide your details for emergency assistance
+        </Text>
 
-          {/* Input fields */}
-          <View style={[styles.inputContainer, isDarkmode && styles.darkInputContainer]}>
-            <Ionicons name="person-outline" size={20} color={isDarkmode ? "#aaa" : "#666"} style={styles.inputIcon} />
-            <TextInput
-              style={[styles.input, isDarkmode && styles.darkInput]}
-              placeholder="Your Name"
-              placeholderTextColor={isDarkmode ? "#aaa" : "#999"}
-              value={name}
-              onChangeText={setName}
-            />
-          </View>
-
-          <View style={[styles.inputContainer, isDarkmode && styles.darkInputContainer]}>
-            <Ionicons name="mail-outline" size={20} color={isDarkmode ? "#aaa" : "#666"} style={styles.inputIcon} />
-            <TextInput
-              style={[styles.input, isDarkmode && styles.darkInput]}
-              placeholder="Enter Your email"
-              placeholderTextColor={isDarkmode ? "#aaa" : "#999"}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              value={email}
-              onChangeText={setEmail}
-            />
-          </View>
-
-          <View style={[styles.textAreaContainer, isDarkmode && styles.darkInputContainer]}>
-            <Ionicons
-              name="alert-circle-outline"
-              size={20}
-              color={isDarkmode ? "#aaa" : "#666"}
-              style={styles.inputIcon}
-            />
-            <TextInput
-              style={[styles.textArea, isDarkmode && styles.darkInput]}
-              placeholder="Description of the incident"
-              placeholderTextColor={isDarkmode ? "#aaa" : "#999"}
-              multiline
-              numberOfLines={5}
-              textAlignVertical="top"
-              value={description}
-              onChangeText={setDescription}
-            />
-          </View>
-
-          {/* Buttons */}
-          <View style={styles.buttonContainer}>
-            <TouchableOpacity style={styles.sendButton} onPress={handleSubmit} disabled={isSubmitting}>
-              {isSubmitting ? (
-                <Text style={styles.buttonText}>Sending...</Text>
-              ) : (
-                <Text style={styles.buttonText}>Send</Text>
-              )}
-            </TouchableOpacity>
-
-            <TouchableOpacity style={styles.backButtonLarge} onPress={() => navigation.goBack()}>
-              <Ionicons name="arrow-back" size={24} color="white" />
-            </TouchableOpacity>
-          </View>
+        {/* Form Fields */}
+        <View style={[styles.inputContainer, isDarkmode ? styles.darkInputContainer : styles.lightInputContainer]}>
+          <Ionicons name="person-outline" size={24} color={isDarkmode ? "#aaa" : "#888"} style={styles.inputIcon} />
+          <TextInput
+            style={[styles.input, isDarkmode ? styles.darkInput : styles.lightInput]}
+            placeholder="Your Name"
+            placeholderTextColor={isDarkmode ? "#aaa" : "#888"}
+            value={name}
+            onChangeText={setName}
+          />
         </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+
+        <View style={[styles.inputContainer, isDarkmode ? styles.darkInputContainer : styles.lightInputContainer]}>
+          <Ionicons name="mail-outline" size={24} color={isDarkmode ? "#aaa" : "#888"} style={styles.inputIcon} />
+          <TextInput
+            style={[styles.input, isDarkmode ? styles.darkInput : styles.lightInput]}
+            placeholder="Enter Your email"
+            placeholderTextColor={isDarkmode ? "#aaa" : "#888"}
+            value={email}
+            onChangeText={setEmail}
+            keyboardType="email-address"
+          />
+        </View>
+
+        <View style={[styles.inputContainer, isDarkmode ? styles.darkInputContainer : styles.lightInputContainer]}>
+          <Ionicons
+            name="alert-circle-outline"
+            size={24}
+            color={isDarkmode ? "#aaa" : "#888"}
+            style={styles.inputIcon}
+          />
+          <TextInput
+            style={[styles.input, styles.messageInput, isDarkmode ? styles.darkInput : styles.lightInput]}
+            placeholder="Description of the incident"
+            placeholderTextColor={isDarkmode ? "#aaa" : "#888"}
+            value={message}
+            onChangeText={setMessage}
+            multiline
+            numberOfLines={4}
+            textAlignVertical="top"
+          />
+        </View>
+
+        {/* Buttons */}
+        <View style={styles.buttonContainer}>
+          <TouchableOpacity style={styles.sendButton} onPress={handleSend}>
+            <Text style={styles.sendButtonText}>Send</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.backIconButton} onPress={handleBack}>
+            <Ionicons name="arrow-back" size={24} color="white" />
+          </TouchableOpacity>
+        </View>
+      </View>
+    </SafeAreaView>
   )
 }
 
 const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+  },
+  lightSafeArea: {
+    backgroundColor: "#f8f9fa",
+  },
+  darkSafeArea: {
+    backgroundColor: "#121212",
+  },
   container: {
     flex: 1,
+    padding: 20,
+  },
+  lightContainer: {
     backgroundColor: "#f8f9fa",
   },
   darkContainer: {
     backgroundColor: "#121212",
   },
-  scrollContent: {
-    flexGrow: 1,
-    padding: 20,
-  },
   header: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 20,
-    paddingTop: 10,
+    marginBottom: 30,
   },
   backButton: {
     padding: 8,
   },
   headerTitle: {
-    fontSize: 24,
+    fontSize: 28,
     fontWeight: "bold",
+    marginLeft: 10,
+  },
+  lightText: {
     color: "#333",
   },
   darkText: {
     color: "white",
   },
-  placeholder: {
-    width: 40, // Same width as back button for centering
-  },
   iconContainer: {
+    alignSelf: "center",
+    marginBottom: 30,
+    width: 120,
+    height: 120,
+    justifyContent: "center",
     alignItems: "center",
-    marginVertical: 20,
   },
   emergencyIcon: {
-    width: 100,
-    height: 100,
-    resizeMode: "contain",
+    width: 120,
+    height: 120,
   },
-  formContainer: {
-    marginTop: 10,
-  },
-  formLabel: {
-    fontSize: 16,
-    marginBottom: 20,
+  subtitle: {
+    fontSize: 18,
     textAlign: "center",
-    color: "#555",
+    marginBottom: 30,
   },
   inputContainer: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "white",
     borderRadius: 10,
     marginBottom: 15,
     paddingHorizontal: 15,
-    paddingVertical: 5,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 3,
-    elevation: 2,
+  },
+  lightInputContainer: {
+    backgroundColor: "#fff",
+    borderWidth: 1,
+    borderColor: "#e0e0e0",
   },
   darkInputContainer: {
-    backgroundColor: "#333",
+    backgroundColor: "#2A2A2A",
   },
   inputIcon: {
     marginRight: 10,
   },
   input: {
     flex: 1,
-    height: 50,
+    padding: 15,
     fontSize: 16,
+  },
+  lightInput: {
     color: "#333",
   },
   darkInput: {
     color: "white",
   },
-  textAreaContainer: {
-    flexDirection: "row",
-    backgroundColor: "white",
-    borderRadius: 10,
-    marginBottom: 20,
-    paddingHorizontal: 15,
-    paddingVertical: 10,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 3,
-    elevation: 2,
-    alignItems: "flex-start",
-  },
-  textArea: {
-    flex: 1,
-    height: 120,
-    fontSize: 16,
-    color: "#333",
-    textAlignVertical: "top",
-    paddingTop: 5,
+  messageInput: {
+    minHeight: 120,
+    paddingTop: 15,
   },
   buttonContainer: {
     flexDirection: "row",
     justifyContent: "space-between",
-    marginTop: 10,
+    marginTop: 20,
   },
   sendButton: {
-    backgroundColor: "#E63946",
+    backgroundColor: "#e53935",
     borderRadius: 10,
     paddingVertical: 15,
-    paddingHorizontal: 30,
-    alignItems: "center",
-    justifyContent: "center",
     flex: 1,
     marginRight: 10,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 3,
-    elevation: 3,
-  },
-  backButtonLarge: {
-    backgroundColor: "#1E90FF",
-    borderRadius: 10,
-    paddingVertical: 15,
-    paddingHorizontal: 20,
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 3,
-    elevation: 3,
   },
-  buttonText: {
+  sendButtonText: {
     color: "white",
-    fontSize: 16,
+    fontSize: 18,
     fontWeight: "bold",
+  },
+  backIconButton: {
+    backgroundColor: "#1E90FF",
+    borderRadius: 10,
+    width: 60,
+    alignItems: "center",
+    justifyContent: "center",
   },
 })
