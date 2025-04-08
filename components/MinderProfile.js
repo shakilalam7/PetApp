@@ -114,6 +114,10 @@ function HomeScreen() {
       selectedActivity,
     })
   }
+  const navigateToEmergencyService = () => {
+    navigation.navigate("EmergencyService", {
+    })
+  }
 
   const navigatetoReadReviews = () => {
     navigation.navigate("ReadReviews", {
@@ -191,6 +195,16 @@ function HomeScreen() {
               </TouchableOpacity>
             </View>
           </View>
+
+          <View style={styles.section}>
+            <Text style={[styles.heading, isDarkmode && styles.darkTextHeader]}>Emergency</Text>
+            <View style={[styles.card, isDarkmode && styles.darkCardContainer]}>
+              <Text style={[styles.cardText, isDarkmode && styles.darkText]}>Enter Emergency issue</Text>
+              <TouchableOpacity style={styles.buttons} onPress={navigateToEmergencyService}>
+                <Text style={styles.buttonText}>Get Help</Text>
+              </TouchableOpacity>
+            </View>
+            </View>
 
           {/* modal for activity details*/}
           <Modal
@@ -897,6 +911,14 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     alignItems: "center",
   },
+
+  buttons: {
+    backgroundColor: "red",
+    paddingVertical: 12,
+    borderRadius: 8,
+    alignItems: "center",
+  },
+
   buttonText: {
     color: "#fff",
     fontSize: 16,
