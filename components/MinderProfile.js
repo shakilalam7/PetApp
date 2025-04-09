@@ -1,7 +1,5 @@
 "use client"
 
-import { Alert } from "react-native-alert-notification"
-
 import {
   View,
   Text,
@@ -12,6 +10,8 @@ import {
   useColorScheme,
   Modal,
   FlatList,
+  ActivityIndicator,
+  Alert,
 } from "react-native"
 import { useState, useEffect } from "react"
 import { useNavigation } from "@react-navigation/native"
@@ -22,7 +22,8 @@ import { useTheme } from "./ThemeContent"
 import { useAuth } from "./AuthContext"
 import { Calendar } from "react-native-calendars"
 import * as Location from "expo-location"
-import { getDatabase, ref, update, get } from "firebase/database"
+import { getDatabase, ref, update, get, onValue } from "firebase/database"
+import Message from './Message';
 
 const Tab = createBottomTabNavigator()
 
@@ -344,64 +345,6 @@ function Search() {
   )
 }
 
-function Message() {
-  const navigation = useNavigation()
-  const [searchText, setSearchText] = useState("")
-  const { isDarkmode } = useTheme()
-
-  const messageData = [
-    {
-      id: "1",
-      name: "Nissa",
-      message: "Hey! How are you?",
-      time: "1:20PM",
-      avatar: require("../assets/image/dog.jpg"),
-    },
-
-    {
-      id: "2",
-      name: "Laptop",
-      message: "Hey! Can i cancel my the Appointment",
-      time: "2:30PM",
-      avatar: require("../assets/image/minder.png"),
-    },
-
-    {
-      id: "3",
-      name: "Lina",
-      message: "Hey! Are you still coming to pick up the Dog",
-      time: "12:00PM",
-      avatar: require("../assets/image/images.jpeg"),
-    },
-    {
-      id: "4",
-      name: "Ellen",
-      message: "Hey! Thank you",
-      time: "11:00AM",
-      avatar: require("../assets/image/cute_dog.png"),
-    },
-  ]
-
-  const filteredMessage = messageData.filter(
-    (item) =>
-      item.name.toLowerCase().includes(searchText.toLowerCase()) ||
-      item.name.toLowerCase().includes(searchText.toLowerCase()),
-  )
-
-  const renderMessageItem = ({ item }) => (
-    <TouchableOpacity
-      style={[styles.messageItem, isDarkmode && styles.darkMessageItem]}
-      onPress={() => navigation.navigate("Chat", { name: item.name, avatar: item.avatar })}
-    >
-      <Image source={item.avatar} style={styles.avatar} />
-      <View style={styles.messageContent}>
-        <Text style={[styles.name, isDarkmode && styles.darkText]}>{item.name}</Text>
-        <Text style={[styles.message, isDarkmode && styles.darkMessageText]}>{item.message}</Text>
-      </View>
-      <Text style={[styles.time, isDarkmode && styles.darkMessageText]}>{item.time}</Text>
-    </TouchableOpacity>
-  )
-}
 
 function User() {
   const navigation = useNavigation()
@@ -996,15 +939,17 @@ const styles = StyleSheet.create({
   searchBarContainers: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#F8F5F2",
+    backgroundColor: "#e9ecef",
     padding: 10,
     borderRadius: 10,
     margin: 10,
-    borderWidth: 1,
-    borderColor: "gray",
   },
 
   searchIcon: {
+    marginRight: 10,
+  },
+  
+  searchIcons: {
     marginRight: 10,
   },
 
@@ -1032,6 +977,9 @@ const styles = StyleSheet.create({
     shadowRadius: 5,
     elevation: 3,
   },
+  darkMessageItem: {
+    backgroundColor: "#333",
+  },
 
   avatar: {
     width: 50,
@@ -1053,9 +1001,13 @@ const styles = StyleSheet.create({
   message: {
     color: "gray",
   },
+  darkMessageText: {
+    color: "#aaa",
+  },
 
   time: {
     fontStyle: "italic",
+    marginLeft: 5,
   },
 
   userContainer: {
@@ -1380,4 +1332,62 @@ const styles = StyleSheet.create({
   darkCurrencyItem: {
     borderBottomColor: "#555",
   },
-})
+  
+  // New styles for messaging
+  loadingContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  loadingText: {
+    marginTop: 10,
+    fontSize: 16,
+    color: "#666",
+  },
+  emptyContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 20,
+  },
+  emptyText: {
+    fontSize: 18,
+    fontWeight: "bold",
+    marginTop: 16,
+  },
+  emptySubtext: {
+    fontSize: 14,
+    color: "#666",
+    textAlign: "center",
+    marginTop: 8,
+  },
+  darkSubtext: {
+    color: "#aaa",
+  },
+  findUsersButton: {
+    backgroundColor: "#1E90FF",
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    borderRadius: 25,
+    marginTop: 20,
+  },
+  findUsersButtonText: {
+    color: "white",
+    fontWeight: "bold",
+    fontSize: 16,
+  },
+  unreadBadge: {
+    backgroundColor: "#FF3B30",
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    justifyContent: "center",
+    alignItems: "center",
+    marginLeft: 5,
+  },
+  unreadBadgeText: {
+    color: "white",
+    fontSize: 12,
+    fontWeight: "bold",
+  },
+});

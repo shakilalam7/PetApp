@@ -25,6 +25,9 @@ import ReadReviews from "./components/ReadReviews.js"
 import RateReviewScreen from "./components/RateReviewScreen.js"
 import EmergencyService from "./components/EmergencyService.js"
 import SettingsScreens from "./components/SettingsScreens.js"
+import ConversationsList from './components/ConversationsList' // Add this import
+import FindUsers from './components/FindUsers' // Add this import
+import Message from './components/Message' // Add this import
 
 // Ignore specific warnings
 LogBox.ignoreLogs([
@@ -72,6 +75,9 @@ function App() {
               <Stack.Screen name="RateReviewScreen" component={RateReviewScreen} />
               <Stack.Screen name="EmergencyService" component={EmergencyService} />
               <Stack.Screen name="SettingsScreens" component={SettingsScreens} />
+              <Stack.Screen name="Message" component={Message} />
+              <Stack.Screen name="Conversations" component={ConversationsList} />
+              <Stack.Screen name="FindUsers" component={FindUsers} />
             </Stack.Navigator>
           </NavigationContainer>
         </ThemeProvider>

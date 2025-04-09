@@ -22,7 +22,7 @@ import { useTheme } from "./ThemeContent"
 import { Appearance } from "react-native"
 import { useAuth } from "./AuthContext"
 import { getDatabase, ref, onValue, remove } from "firebase/database"
-
+import Message from './Message';
 const Tab = createBottomTabNavigator()
 
 function HomeScreen() {
@@ -414,89 +414,7 @@ function Search() {
   )
 }
 
-function Message() {
-  const navigation = useNavigation()
-  const [searchText, setSearchText] = useState("")
-  const { isDarkmode } = useTheme()
 
-  const messageData = [
-    {
-      id: "1",
-      name: "Nissa",
-      message: "Hey! How are you?",
-      time: "1:20PM",
-      avatar: require("../assets/image/dog.jpg"),
-    },
-
-    {
-      id: "2",
-      name: "Laptop",
-      message: "Hey! Can i cancel my the Appointment",
-      time: "2:30PM",
-      avatar: require("../assets/image/minder.png"),
-    },
-
-    {
-      id: "3",
-      name: "Lina",
-      message: "Hey! Are you still coming to pick up the Dog",
-      time: "12:00PM",
-      avatar: require("../assets/image/images.jpeg"),
-    },
-    {
-      id: "4",
-      name: "Ellen",
-      message: "Hey! Thank you",
-      time: "11:00AM",
-      avatar: require("../assets/image/cute_dog.png"),
-    },
-  ]
-
-  const filteredMessage = messageData.filter(
-    (item) =>
-      item.name.toLowerCase().includes(searchText.toLowerCase()) ||
-      item.name.toLowerCase().includes(searchText.toLowerCase()),
-  )
-
-  const renderMessageItem = ({ item }) => (
-    <TouchableOpacity
-      style={[styles.messageItem, isDarkmode && styles.darkMessageItem]}
-      onPress={() => navigation.navigate("Chat", { name: item.name, avatar: item.avatar })}
-    >
-      <Image source={item.avatar} style={styles.avatar} />
-      <View style={styles.messageContent}>
-        <Text style={[styles.name, isDarkmode && styles.darkText]}>{item.name}</Text>
-        <Text style={[styles.message, isDarkmode && styles.darkMessageText]}>{item.message}</Text>
-      </View>
-      <Text style={[styles.time, isDarkmode && styles.darkMessageText]}>{item.time}</Text>
-    </TouchableOpacity>
-  )
-
-  return (
-    <View style={[styles.messageContainer, isDarkmode && styles.darkmodeContainer]}>
-      {/* search bar */}
-      <View style={[styles.searchBarContainers, isDarkmode && styles.darkSearchBarContainer]}>
-        <Ionicons name="search" size={20} color={isDarkmode ? "white" : "gray"} style={styles.searchIcons} />
-        <TextInput
-          style={[styles.searchBar, isDarkmode && styles.darkText]}
-          placeholder="Search message..."
-          placeholderTextColor={isDarkmode ? "#aaa" : "gray"}
-          value={searchText}
-          onChangeText={(texts) => setSearchText(texts)}
-        />
-      </View>
-
-      {/* Message List */}
-      <FlatList
-        data={filteredMessage}
-        keyExtractor={(item) => item.id}
-        renderItem={renderMessageItem}
-        contentContainerStyle={styles.messageList}
-        showsVerticalScrollIndicator={false}
-      />
-    </View>
-  )
-}
 
 function User({}) {
   const navigation = useNavigation()
@@ -1385,8 +1303,9 @@ const styles = StyleSheet.create({
 
   // New styles for pet management
   loadingContainer: {
-    alignItems: "center",
+    flex: 1,
     justifyContent: "center",
+    alignItems: "center",
     padding: 20,
   },
   loadingText: {
@@ -1408,4 +1327,52 @@ const styles = StyleSheet.create({
   viewPetProfile: {
     // Added this style for pet item touchable
   },
-})
+  
+  // New styles for messaging
+  emptyContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 20,
+  },
+  emptyText: {
+    fontSize: 18,
+    fontWeight: "bold",
+    marginTop: 16,
+  },
+  emptySubtext: {
+    fontSize: 14,
+    color: "#666",
+    textAlign: "center",
+    marginTop: 8,
+  },
+  darkSubtext: {
+    color: "#aaa",
+  },
+  findUsersButton: {
+    backgroundColor: "#1E90FF",
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    borderRadius: 25,
+    marginTop: 20,
+  },
+  findUsersButtonText: {
+    color: "white",
+    fontWeight: "bold",
+    fontSize: 16,
+  },
+  unreadBadge: {
+    backgroundColor: "#FF3B30",
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    justifyContent: "center",
+    alignItems: "center",
+    marginLeft: 5,
+  },
+  unreadBadgeText: {
+    color: "white",
+    fontSize: 12,
+    fontWeight: "bold",
+  },
+});
