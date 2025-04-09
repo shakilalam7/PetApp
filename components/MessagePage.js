@@ -1,25 +1,47 @@
-import { useState, useEffect } from "react"
-import { View, Text, StyleSheet, TextInput, TouchableOpacity, Image, FlatList, Modal, ActivityIndicator, Animated, Dimensions } from "react-native"
+import { useState, useEffect, useRef } from "react"
+import { 
+  View, 
+  Text, 
+  StyleSheet, 
+  TextInput, 
+  TouchableOpacity, 
+  Image, 
+  FlatList, 
+  Modal, 
+  ActivityIndicator, 
+  Animated, 
+  Dimensions,
+  SafeAreaView,
+  StatusBar,
+  KeyboardAvoidingView,
+  Platform
+} from "react-native"
 import { useNavigation } from "@react-navigation/native"
 import { Ionicons } from "@expo/vector-icons"
 import { useTheme } from "./ThemeContent"
-import { getDatabase, ref, push, onValue, serverTimestamp, query, orderByChild, update } from "firebase/database"
+import { getDatabase, ref, push, onValue, update, get } from "firebase/database"
 import { useAuth } from "./AuthContext"
-import { BlurView } from "@react-native-community/blur"
 
 export default function MessagePage({ route }) {
   const navigation = useNavigation();
-  const { name, avatar, recipientId } = route.params; // get recipient's info
   const { isDarkmode } = useTheme();
   const { currentUser, userData } = useAuth();
+  
+  // Extract params
+  const { 
+    name, 
+    avatar, 
+    recipientId
+  } = route.params;
   
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(true);
   const [modalVisible, setModalVisible] = useState(false);
   const [newMessage, setNewMessage] = useState("");
-  const [modalAnimation] = useState(new Animated.Value(0));
   
+  const modalAnimation = useRef(new Animated.Value(0)).current;
   const { height } = Dimensions.get('window');
+  const flatListRef = useRef(null);
   
   // Animate modal when visibility changes
   useEffect(() => {
@@ -39,13 +61,14 @@ export default function MessagePage({ route }) {
     }
   }, [modalVisible]);
   
-  // Get or create a conversation ID between the two users
+  // Get conversation ID
   const getConversationId = () => {
     // Sort IDs to ensure the same conversation ID regardless of who initiates
     const sortedIds = [currentUser.uid, recipientId].sort();
     return `${sortedIds[0]}_${sortedIds[1]}`;
   };
   
+  // Load messages
   useEffect(() => {
     if (!currentUser || !recipientId) return;
     
@@ -68,6 +91,9 @@ export default function MessagePage({ route }) {
         messagesList.sort((a, b) => a.timestamp - b.timestamp);
         
         setMessages(messagesList);
+        
+        // Mark messages as read
+        updateReadStatus(conversationId);
       } else {
         setMessages([]);
       }
@@ -77,6 +103,16 @@ export default function MessagePage({ route }) {
     // Cleanup listener on unmount
     return () => unsubscribe();
   }, [currentUser, recipientId]);
+  
+  // Update read status
+  const updateReadStatus = (conversationId) => {
+    const database = getDatabase();
+    const conversationRef = ref(database, `users/${currentUser.uid}/conversations/${conversationId}`);
+    
+    update(conversationRef, {
+      unreadCount: 0
+    });
+  };
   
   const sendMessage = () => {
     if (newMessage.trim() === "" || !currentUser || !recipientId) return;
@@ -100,7 +136,7 @@ export default function MessagePage({ route }) {
       .then(() => {
         console.log("Message sent successfully");
         
-        // Also update conversation metadata for both users
+        // Update conversation metadata
         updateConversationMetadata(conversationId, messageData);
       })
       .catch(error => {
@@ -108,9 +144,16 @@ export default function MessagePage({ route }) {
       });
     
     setNewMessage("");
+    
+    // Scroll to bottom after sending
+    setTimeout(() => {
+      if (flatListRef.current) {
+        flatListRef.current.scrollToEnd({ animated: true });
+      }
+    }, 100);
   };
   
-  // Update conversation metadata for both users
+  // Update metadata for conversations
   const updateConversationMetadata = (conversationId, messageData) => {
     const database = getDatabase();
     
@@ -163,207 +206,257 @@ export default function MessagePage({ route }) {
   });
   
   return (
-    <View style={[styles.container, isDarkmode && styles.darkContainer]}>
-      {/* header */}
-      <View style={[styles.header, isDarkmode && styles.darkHeader]}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-          <Ionicons name="arrow-back" size={24} color={isDarkmode ? "white" : "black"}/>
-        </TouchableOpacity>
-
-        <Image source={typeof avatar === 'string' ? { uri: avatar } : avatar} style={styles.avatar}/>
-        <Text style={[styles.headerTitle, isDarkmode && styles.darkText]}>{name}</Text>
-        
-        <TouchableOpacity style={styles.headerButton}>
-          <Ionicons name="call-outline" size={22} color={isDarkmode ? "white" : "black"} />
-        </TouchableOpacity>
-        
-        <TouchableOpacity style={styles.headerButton}>
-          <Ionicons name="videocam-outline" size={22} color={isDarkmode ? "white" : "black"} />
-        </TouchableOpacity>
-      </View>
-
-      {/* message list */}
-      {loading ? (
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={isDarkmode ? "#ffffff" : "#007AFF"} />
-          <Text style={[styles.loadingText, isDarkmode && styles.darkText]}>Loading messages...</Text>
-        </View>
-      ) : (
-        <FlatList 
-          data={messages} 
-          keyExtractor={(item) => item.id}
-          renderItem={({item}) => (
-            <View style={[
-              styles.messageBubble, 
-              item.senderId === currentUser.uid 
-                ? [styles.myMessage, isDarkmode && styles.darkMyMessage] 
-                : [styles.otherMessage, isDarkmode && styles.darkOtherMessage]
-            ]}>
-              <Text style={[styles.messageText, isDarkmode && styles.darkText]}>
-                {item.text}
-              </Text>
-              <Text style={[styles.messageTime, isDarkmode && styles.darkMessageTime]}>
-                {formatTime(item.timestamp)}
-              </Text>
-            </View>
-          )}
-          contentContainerStyle={styles.messageContainer}
-          inverted={false}
-        />
-      )}
-
-      {/* Input fields */}
-      <View style={[styles.inputContainer, isDarkmode && styles.darkInputContainer]}>
-        <TouchableOpacity onPress={() => setModalVisible(true)} style={styles.plusButton}>
-          <Ionicons name="add-circle" size={28} color={isDarkmode ? "#4F8EF7" : "#007AFF"}/>
-        </TouchableOpacity>
-
-        <View style={[styles.inputWrapper, isDarkmode && styles.darkInputWrapper]}>
-          <TextInput 
-            style={[styles.input, isDarkmode && styles.darkInput]} 
-            placeholder="Message"
-            placeholderTextColor={isDarkmode ? "#aaa" : "#999"}
-            value={newMessage}
-            onChangeText={setNewMessage}
-            multiline
-          />
-          
-          <TouchableOpacity style={styles.emojiButton}>
-            <Ionicons name="happy-outline" size={24} color={isDarkmode ? "#aaa" : "#666"} />
-          </TouchableOpacity>
-        </View>
-
-        <TouchableOpacity 
-          onPress={sendMessage} 
-          style={[
-            styles.sendButton, 
-            isDarkmode && styles.darkSendButton,
-            !newMessage.trim() && styles.disabledSendButton
-          ]}
-          disabled={!newMessage.trim()}
-        >
-          <Ionicons name="send" size={20} color="white"/>
-        </TouchableOpacity>
-      </View>
-
-      {/* Modern action sheet for camera, location, etc. */}
-      <Modal 
-        visible={modalVisible}
-        animationType="none"
-        transparent
-        onRequestClose={() => setModalVisible(false)}
+    <SafeAreaView style={[styles.safeArea, isDarkmode && styles.darkSafeArea]}>
+      <StatusBar barStyle={isDarkmode ? "light-content" : "dark-content"} />
+      <KeyboardAvoidingView 
+        style={styles.keyboardAvoidingView} 
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        keyboardVerticalOffset={Platform.OS === "ios" ? 90 : 0}
       >
-        <TouchableOpacity 
-          style={styles.modalOverlay} 
-          activeOpacity={1}
-          onPress={() => setModalVisible(false)}
-        >
-          <Animated.View 
-            style={[
-              styles.modalContainer, 
-              isDarkmode && styles.darkModalContainer,
-              { transform: [{ translateY: modalTranslateY }] }
-            ]}
-          >
-            <View style={styles.modalHeader}>
-              <View style={styles.modalHandleBar} />
+        <View style={[styles.container, isDarkmode && styles.darkContainer]}>
+          {/* header */}
+          <View style={[styles.header, isDarkmode && styles.darkHeader]}>
+            <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+              <Ionicons name="arrow-back" size={24} color={isDarkmode ? "white" : "black"}/>
+            </TouchableOpacity>
+
+            <View style={styles.headerProfile}>
+              <Image 
+                source={typeof avatar === 'string' ? { uri: avatar } : avatar} 
+                style={styles.avatar}
+              />
+              <Text style={[styles.headerTitle, isDarkmode && styles.darkText]}>{name}</Text>
             </View>
             
-            <View style={styles.modalContent}>
-              <TouchableOpacity style={styles.modalButton} onPress={() => alert("Share Live Location")}>
-                <View style={[styles.iconCircle, { backgroundColor: '#4CD964' }]}>
-                  <Ionicons name="location-outline" size={24} color="white" />
-                </View>
-                <Text style={[styles.modalButtonText, isDarkmode && styles.darkText]}>Share Live Location</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity style={styles.modalButton} onPress={() => alert("Open Camera")}>
-                <View style={[styles.iconCircle, { backgroundColor: '#FF9500' }]}>
-                  <Ionicons name="camera-outline" size={24} color="white" />
-                </View>
-                <Text style={[styles.modalButtonText, isDarkmode && styles.darkText]}>Open Camera</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity style={styles.modalButton} onPress={() => alert("Photos")}>
-                <View style={[styles.iconCircle, { backgroundColor: '#007AFF' }]}>
-                  <Ionicons name="images-outline" size={24} color="white" />
-                </View>
-                <Text style={[styles.modalButtonText, isDarkmode && styles.darkText]}>Photos</Text>
+            <View style={styles.headerActions}>
+              <TouchableOpacity style={styles.headerButton}>
+                <Ionicons name="call-outline" size={22} color={isDarkmode ? "white" : "black"} />
               </TouchableOpacity>
               
-              <TouchableOpacity style={styles.modalButton} onPress={() => alert("Send Document")}>
-                <View style={[styles.iconCircle, { backgroundColor: '#FF3B30' }]}>
-                  <Ionicons name="document-outline" size={24} color="white" />
-                </View>
-                <Text style={[styles.modalButtonText, isDarkmode && styles.darkText]}>Document</Text>
+              <TouchableOpacity style={styles.headerButton}>
+                <Ionicons name="videocam-outline" size={22} color={isDarkmode ? "white" : "black"} />
               </TouchableOpacity>
-              
-              <TouchableOpacity style={styles.modalButton} onPress={() => alert("Send Audio")}>
-                <View style={[styles.iconCircle, { backgroundColor: '#5856D6' }]}>
-                  <Ionicons name="mic-outline" size={24} color="white" />
+            </View>
+          </View>
+
+          {/* message list */}
+          {loading ? (
+            <View style={styles.loadingContainer}>
+              <ActivityIndicator size="large" color={isDarkmode ? "#ffffff" : "#007AFF"} />
+              <Text style={[styles.loadingText, isDarkmode && styles.darkText]}>Loading messages...</Text>
+            </View>
+          ) : (
+            <FlatList 
+              ref={flatListRef}
+              data={messages} 
+              keyExtractor={(item) => item.id}
+              renderItem={({item}) => (
+                <View style={[
+                  styles.messageBubble, 
+                  item.senderId === currentUser.uid 
+                    ? [styles.myMessage, isDarkmode && styles.darkMyMessage] 
+                    : [styles.otherMessage, isDarkmode && styles.darkOtherMessage]
+                ]}>
+                  <Text style={[
+                    styles.messageText, 
+                    item.senderId === currentUser.uid 
+                      ? styles.myMessageText 
+                      : [styles.otherMessageText, isDarkmode && styles.darkText]
+                  ]}>
+                    {item.text}
+                  </Text>
+                  <Text style={[
+                    styles.messageTime, 
+                    item.senderId === currentUser.uid 
+                      ? styles.myMessageTime 
+                      : [styles.otherMessageTime, isDarkmode && styles.darkMessageTime]
+                  ]}>
+                    {formatTime(item.timestamp)}
+                  </Text>
                 </View>
-                <Text style={[styles.modalButtonText, isDarkmode && styles.darkText]}>Audio</Text>
+              )}
+              contentContainerStyle={styles.messageContainer}
+              onContentSizeChange={() => flatListRef.current?.scrollToEnd({ animated: false })}
+              onLayout={() => flatListRef.current?.scrollToEnd({ animated: false })}
+            />
+          )}
+
+          {/* Input fields */}
+          <View style={[styles.inputContainer, isDarkmode && styles.darkInputContainer]}>
+            <TouchableOpacity onPress={() => setModalVisible(true)} style={styles.plusButton}>
+              <Ionicons name="add-circle" size={28} color={isDarkmode ? "#4F8EF7" : "#007AFF"}/>
+            </TouchableOpacity>
+
+            <View style={[styles.inputWrapper, isDarkmode && styles.darkInputWrapper]}>
+              <TextInput 
+                style={[styles.input, isDarkmode && styles.darkInput]} 
+                placeholder="Message"
+                placeholderTextColor={isDarkmode ? "#aaa" : "#999"}
+                value={newMessage}
+                onChangeText={setNewMessage}
+                multiline
+              />
+              
+              <TouchableOpacity style={styles.emojiButton}>
+                <Ionicons name="happy-outline" size={24} color={isDarkmode ? "#aaa" : "#666"} />
               </TouchableOpacity>
             </View>
 
-            {/* Close button */}
             <TouchableOpacity 
-              style={[styles.closeModal, isDarkmode && styles.darkCloseModal]} 
+              onPress={sendMessage} 
+              style={[
+                styles.sendButton, 
+                isDarkmode && styles.darkSendButton,
+                !newMessage.trim() && styles.disabledSendButton
+              ]}
+              disabled={!newMessage.trim()}
+            >
+              <Ionicons name="send" size={20} color="white"/>
+            </TouchableOpacity>
+          </View>
+
+          {/* Modern action sheet for camera, location, etc. */}
+          <Modal 
+            visible={modalVisible}
+            animationType="none"
+            transparent
+            onRequestClose={() => setModalVisible(false)}
+          >
+            <TouchableOpacity 
+              style={styles.modalOverlay} 
+              activeOpacity={1}
               onPress={() => setModalVisible(false)}
             >
-              <Text style={styles.closeText}>Close</Text>
+              <Animated.View 
+                style={[
+                  styles.modalContainer, 
+                  isDarkmode && styles.darkModalContainer,
+                  { transform: [{ translateY: modalTranslateY }] }
+                ]}
+              >
+                <View style={styles.modalHeader}>
+                  <View style={styles.modalHandleBar} />
+                </View>
+                
+                <View style={styles.modalContent}>
+                  <TouchableOpacity style={styles.modalButton} onPress={() => alert("Share Live Location")}>
+                    <View style={[styles.iconCircle, { backgroundColor: '#4CD964' }]}>
+                      <Ionicons name="location-outline" size={24} color="white" />
+                    </View>
+                    <Text style={[styles.modalButtonText, isDarkmode && styles.darkText]}>Share Live Location</Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity style={styles.modalButton} onPress={() => alert("Open Camera")}>
+                    <View style={[styles.iconCircle, { backgroundColor: '#FF9500' }]}>
+                      <Ionicons name="camera-outline" size={24} color="white" />
+                    </View>
+                    <Text style={[styles.modalButtonText, isDarkmode && styles.darkText]}>Open Camera</Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity style={styles.modalButton} onPress={() => alert("Photos")}>
+                    <View style={[styles.iconCircle, { backgroundColor: '#007AFF' }]}>
+                      <Ionicons name="images-outline" size={24} color="white" />
+                    </View>
+                    <Text style={[styles.modalButtonText, isDarkmode && styles.darkText]}>Photos</Text>
+                  </TouchableOpacity>
+                  
+                  <TouchableOpacity style={styles.modalButton} onPress={() => alert("Send Document")}>
+                    <View style={[styles.iconCircle, { backgroundColor: '#FF3B30' }]}>
+                      <Ionicons name="document-outline" size={24} color="white" />
+                    </View>
+                    <Text style={[styles.modalButtonText, isDarkmode && styles.darkText]}>Document</Text>
+                  </TouchableOpacity>
+                  
+                  <TouchableOpacity style={styles.modalButton} onPress={() => alert("Send Audio")}>
+                    <View style={[styles.iconCircle, { backgroundColor: '#5856D6' }]}>
+                      <Ionicons name="mic-outline" size={24} color="white" />
+                    </View>
+                    <Text style={[styles.modalButtonText, isDarkmode && styles.darkText]}>Audio</Text>
+                  </TouchableOpacity>
+                </View>
+
+                {/* Close button */}
+                <TouchableOpacity 
+                  style={[styles.closeModal, isDarkmode && styles.darkCloseModal]} 
+                  onPress={() => setModalVisible(false)}
+                >
+                  <Text style={styles.closeText}>Close</Text>
+                </TouchableOpacity>
+              </Animated.View>
             </TouchableOpacity>
-          </Animated.View>
-        </TouchableOpacity>
-      </Modal>
-    </View>
+          </Modal>
+        </View>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
-};
+}
 
 const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: '#fff'
+  },
+  darkSafeArea: {
+    backgroundColor: '#000'
+  },
+  keyboardAvoidingView: {
+    flex: 1
+  },
   container: {
     flex: 1,
     backgroundColor: '#fff'
   },
   darkContainer: {
-    backgroundColor: '#121212'
+    backgroundColor: '#000'
   },
   header: {
     flexDirection: 'row',
     alignItems: "center",
+    justifyContent: 'space-between',
     paddingHorizontal: 16,
-    paddingTop: 50,
+    paddingTop: 10,
     paddingBottom: 10,
     borderBottomWidth: 1,
     borderBottomColor: '#eee'
   },
   darkHeader: {
-    borderBottomColor: '#333'
+    borderBottomColor: '#333',
+    backgroundColor: '#000'
   },
   backButton: {
     padding: 8,
+  },
+  headerProfile: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+    marginLeft: 4
+  },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center'
   },
   headerButton: {
     padding: 8,
     marginLeft: 8,
   },
   avatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    marginLeft: 8
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    marginRight: 8
   },
   headerTitle: {
-    fontSize: 18, 
+    fontSize: 16, 
     fontWeight: 'bold',
-    marginLeft: 12,
-    flex: 1
+    marginRight: 4
   },
   darkText: {
     color: 'white'
   },
   messageContainer: {
-    padding: 10
+    padding: 10,
+    paddingBottom: 20
   },
   messageBubble: {
     padding: 12,
@@ -389,16 +482,26 @@ const styles = StyleSheet.create({
   },
   messageText: {
     fontSize: 16,
+  },
+  myMessageText: {
     color: '#fff'
+  },
+  otherMessageText: {
+    color: '#000'
   },
   messageTime: {
     fontSize: 11,
-    color: 'rgba(255, 255, 255, 0.7)',
     alignSelf: 'flex-end',
     marginTop: 4
   },
-  darkMessageTime: {
+  myMessageTime: {
     color: 'rgba(255, 255, 255, 0.7)'
+  },
+  otherMessageTime: {
+    color: '#888'
+  },
+  darkMessageTime: {
+    color: '#aaa'
   },
   inputContainer: {
     flexDirection: 'row',

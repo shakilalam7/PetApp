@@ -1,21 +1,35 @@
-import { useState, useEffect } from "react"
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, Image, ActivityIndicator } from "react-native"
+import { useState, useEffect, useRef } from "react"
+import { 
+  View, 
+  Text, 
+  StyleSheet, 
+  FlatList, 
+  TouchableOpacity, 
+  Image, 
+  ActivityIndicator, 
+  Modal,
+  Animated,
+  Dimensions,
+  SafeAreaView,
+  StatusBar
+} from "react-native"
 import { useNavigation } from "@react-navigation/native"
 import { Ionicons } from "@expo/vector-icons"
 import { useTheme } from "./ThemeContent"
-import { getDatabase, ref, onValue } from "firebase/database"
+import { getDatabase, ref, onValue, push, set, update } from "firebase/database"
 import { useAuth } from "./AuthContext"
 import { TextInput } from "react-native-gesture-handler"
 
 export default function ConversationsList() {
   const navigation = useNavigation();
   const { isDarkmode } = useTheme();
-  const { currentUser } = useAuth();
+  const { currentUser, userData } = useAuth();
   
   const [conversations, setConversations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchText, setSearchText] = useState("");
   
+  // Load conversations
   useEffect(() => {
     if (!currentUser) return;
     
@@ -52,7 +66,7 @@ export default function ConversationsList() {
       name: conversation.otherUserName,
       recipientId: conversation.otherUserId,
       // Use a default avatar if none is provided
-      avatar: conversation.otherUserAvatar || require("../assets/image/placeholder-user.jpg")
+      avatar: conversation.otherUserAvatar ? { uri: conversation.otherUserAvatar } : require("../assets/image/placeholder-user.jpg")
     });
   };
   
@@ -115,86 +129,100 @@ export default function ConversationsList() {
   };
   
   return (
-    <View style={[styles.container, isDarkmode && styles.darkContainer]}>
-      <View style={[styles.header, isDarkmode && styles.darkHeader]}>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Ionicons name="arrow-back" size={24} color={isDarkmode ? "white" : "black"} />
-        </TouchableOpacity>
-        <Text style={[styles.headerTitle, isDarkmode && styles.darkText]}>Messages</Text>
-        <TouchableOpacity onPress={() => navigation.navigate("FindUsers")}>
-          <Ionicons name="person-add" size={24} color={isDarkmode ? "white" : "black"} />
-        </TouchableOpacity>
-      </View>
-      
-      <View style={[styles.searchContainer, isDarkmode && styles.darkSearchContainer]}>
-        <Ionicons name="search" size={20} color={isDarkmode ? "#aaa" : "gray"} />
-        <TextInput
-          style={[styles.searchInput, isDarkmode && styles.darkText]}
-          placeholder="Search conversations..."
-          placeholderTextColor={isDarkmode ? "#aaa" : "gray"}
-          value={searchText}
-          onChangeText={setSearchText}
-        />
-      </View>
+    <SafeAreaView style={[styles.safeArea, isDarkmode && styles.darkSafeArea]}>
+      <StatusBar barStyle={isDarkmode ? "light-content" : "dark-content"} />
+      <View style={[styles.container, isDarkmode && styles.darkContainer]}>
+        <View style={[styles.header, isDarkmode && styles.darkHeader]}>
+          <View style={styles.headerContent}>
+            <Text style={[styles.headerTitle, isDarkmode && styles.darkText]}>Message</Text>
+            <TouchableOpacity onPress={() => navigation.navigate("FindUsers")}>
+              <Ionicons name="create-outline" size={24} color={isDarkmode ? "white" : "black"} />
+            </TouchableOpacity>
+          </View>
+        </View>
+        
+        <View style={[styles.searchContainer, isDarkmode && styles.darkSearchContainer]}>
+          <Ionicons name="search" size={20} color={isDarkmode ? "#aaa" : "gray"} />
+          <TextInput
+            style={[styles.searchInput, isDarkmode && styles.darkText]}
+            placeholder="Search messages..."
+            placeholderTextColor={isDarkmode ? "#aaa" : "gray"}
+            value={searchText}
+            onChangeText={setSearchText}
+          />
+          {searchText.length > 0 && (
+            <TouchableOpacity onPress={() => setSearchText("")}>
+              <Ionicons name="close-circle" size={20} color={isDarkmode ? "#aaa" : "gray"} />
+            </TouchableOpacity>
+          )}
+        </View>
 
-      {loading ? (
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={isDarkmode ? "#ffffff" : "#007AFF"} />
-          <Text style={[styles.loadingText, isDarkmode && styles.darkText]}>Loading conversations...</Text>
-        </View>
-      ) : filteredConversations.length > 0 ? (
-        <FlatList
-          data={filteredConversations}
-          keyExtractor={(item) => item.id}
-          renderItem={renderConversationItem}
-          contentContainerStyle={styles.listContainer}
-        />
-      ) : (
-        <View style={styles.emptyContainer}>
-          <Ionicons name="chatbubble-ellipses-outline" size={60} color={isDarkmode ? "#555" : "#ccc"} />
-          <Text style={[styles.emptyText, isDarkmode && styles.darkText]}>No conversations yet</Text>
-          <Text style={[styles.emptySubtext, isDarkmode && styles.darkSubtext]}>
-            Start a conversation by finding users
-          </Text>
-          
-          <TouchableOpacity 
-            style={styles.findUsersButton}
-            onPress={() => navigation.navigate("FindUsers")}
-          >
-            <Text style={styles.findUsersButtonText}>Find Users</Text>
-          </TouchableOpacity>
-        </View>
-      )}
-    </View>
+        {loading ? (
+          <View style={styles.loadingContainer}>
+            <ActivityIndicator size="large" color={isDarkmode ? "#ffffff" : "#007AFF"} />
+            <Text style={[styles.loadingText, isDarkmode && styles.darkText]}>Loading conversations...</Text>
+          </View>
+        ) : filteredConversations.length > 0 ? (
+          <FlatList
+            data={filteredConversations}
+            keyExtractor={(item) => item.id}
+            renderItem={renderConversationItem}
+            contentContainerStyle={styles.listContainer}
+            showsVerticalScrollIndicator={false}
+          />
+        ) : (
+          <View style={styles.emptyContainer}>
+            <Ionicons name="chatbubble-ellipses-outline" size={60} color={isDarkmode ? "#555" : "#ccc"} />
+            <Text style={[styles.emptyText, isDarkmode && styles.darkText]}>No conversations yet</Text>
+            <Text style={[styles.emptySubtext, isDarkmode && styles.darkSubtext]}>
+              Start a conversation by finding users
+            </Text>
+            
+            <TouchableOpacity 
+              style={styles.findUsersButton}
+              onPress={() => navigation.navigate("FindUsers")}
+            >
+              <Text style={styles.findUsersButtonText}>Find Users</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+      </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: '#fff'
+  },
+  darkSafeArea: {
+    backgroundColor: '#000'
+  },
   container: {
     flex: 1,
     backgroundColor: '#fff'
   },
   darkContainer: {
-    backgroundColor: '#121212'
+    backgroundColor: '#000'
   },
   header: {
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    paddingBottom: 10,
+  },
+  darkHeader: {
+    backgroundColor: '#000',
+  },
+  headerContent: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    padding: 16,
-    paddingTop: 50,
-    backgroundColor: '#FFFFFF',
-    borderBottomWidth: 1,
-    borderBottomColor: '#EDF2F7',
-  },
-  darkHeader: {
-    backgroundColor: '#121212',
-    borderBottomColor: '#333'
   },
   headerTitle: {
-    fontSize: 20,
-    fontWeight: '600',
-    color: '#1E293B',
+    fontSize: 28,
+    fontWeight: '700',
+    color: '#000',
   },
   darkText: {
     color: 'white'
@@ -203,7 +231,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#f0f0f0',
-    margin: 16,
+    marginHorizontal: 16,
+    marginVertical: 10,
     padding: 10,
     borderRadius: 10
   },
@@ -258,20 +287,16 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   listContainer: {
-    padding: 16
+    padding: 8
   },
   conversationItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#ffffff',
+    backgroundColor: '#333',
     borderRadius: 10,
     padding: 15,
     marginBottom: 10,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
-    elevation: 2
+    marginHorizontal: 8
   },
   darkConversationItem: {
     backgroundColor: '#333'
@@ -293,11 +318,12 @@ const styles = StyleSheet.create({
   userName: {
     fontWeight: 'bold',
     fontSize: 16,
-    flex: 1
+    flex: 1,
+    color: 'white'
   },
   timeText: {
     fontSize: 12,
-    color: '#888',
+    color: '#aaa',
     marginLeft: 8
   },
   darkTimeText: {
@@ -305,7 +331,7 @@ const styles = StyleSheet.create({
   },
   lastMessage: {
     fontSize: 14,
-    color: '#666'
+    color: '#aaa'
   },
   darkLastMessage: {
     color: '#aaa'
