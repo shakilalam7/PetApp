@@ -527,7 +527,7 @@ function User() {
                 <Switch
                   value={IsLiveGPSOn}
                   onValueChange={toggleLocationSharing}
-                  trackColor={{ false: "#ccc", true: "#A855F7" }}
+                  trackColor={{ false: "#ccc", true: "#1E90FF" }}
                   thumbColor={IsLiveGPSOn ? "#fff" : "#666"}
                 />
               </View>
@@ -563,12 +563,17 @@ function Settings() {
     setNotificationOn(!notificationsOn)
   }
 
-  const handlesignOut = () => {
-    if (signOut) {
-      signOut()
+  const handlesignOut = async() => {
+    try{
+      if (signOut) {
+        await signOut();
+      }
+      navigation.replace("Login")
     }
-    navigation.replace("Login")
-  }
+    catch(error) {
+      console.error("Sign Out error:", error)
+    }
+  };
 
   const handleAppearance = () => {
     toggleTheme()

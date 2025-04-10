@@ -146,7 +146,7 @@ export default function SettingsScreens() {
           <Switch
             value={autoBackupEnabled}
             onValueChange={setAutoBackupEnabled}
-            trackColor={{ false: "#767577", true: "#A855F7" }}
+            trackColor={{ false: "#767577", true: "#1E90FF" }}
             thumbColor={autoBackupEnabled ? "#fff" : "#f4f3f4"}
           />
         </View>
@@ -257,7 +257,7 @@ export default function SettingsScreens() {
           <Switch
             value={biometricEnabled}
             onValueChange={setBiometricEnabled}
-            trackColor={{ false: "#767577", true: "#A855F7" }}
+            trackColor={{ false: "#767577", true: "#1E90FF" }}
             thumbColor={biometricEnabled ? "#fff" : "#f4f3f4"}
           />
         </View>
@@ -289,9 +289,9 @@ export default function SettingsScreens() {
             step={1}
             value={performanceThreshold}
             onValueChange={setPerformanceThreshold}
-            minimumTrackTintColor="#A855F7"
+            minimumTrackTintColor="#1E90FF"
             maximumTrackTintColor={isDarkmode ? "#555" : "#D9D9D9"}
-            thumbTintColor="#A855F7"
+            thumbTintColor="#1E90FF"
           />
         </View>
 
@@ -303,7 +303,7 @@ export default function SettingsScreens() {
           <Switch
             value={batterySaverEnabled}
             onValueChange={setBatterySaverEnabled}
-            trackColor={{ false: "#767577", true: "#A855F7" }}
+            trackColor={{ false: "#767577", true: "#1E90FF" }}
             thumbColor={batterySaverEnabled ? "#fff" : "#f4f3f4"}
           />
         </View>
@@ -316,7 +316,7 @@ export default function SettingsScreens() {
           <Switch
             value={dataSaverEnabled}
             onValueChange={setDataSaverEnabled}
-            trackColor={{ false: "#767577", true: "#A855F7" }}
+            trackColor={{ false: "#767577", true: "#1E90FF" }}
             thumbColor={dataSaverEnabled ? "#fff" : "#f4f3f4"}
           />
         </View>
@@ -422,7 +422,7 @@ const styles = StyleSheet.create({
     height: 22,
     borderRadius: 4,
     borderWidth: 2,
-    borderColor: "#A855F7",
+    borderColor: "#1E90FF",
     justifyContent: "center",
     alignItems: "center",
     backgroundColor: "#fff",
@@ -431,10 +431,10 @@ const styles = StyleSheet.create({
     backgroundColor: "#2A2A2A",
   },
   checkboxSelected: {
-    backgroundColor: "#A855F7",
+    backgroundColor: "#1E90FF",
   },
   applyButton: {
-    backgroundColor: "#A855F7",
+    backgroundColor: "#1E90FF",
     borderRadius: 8,
     padding: 12,
     alignItems: "center",
@@ -472,7 +472,7 @@ const styles = StyleSheet.create({
     color: "#333",
   },
   actionButton: {
-    backgroundColor: "#A855F7",
+    backgroundColor: "#1E90FF",
     borderRadius: 8,
     padding: 12,
     flexDirection: "row",
@@ -505,7 +505,7 @@ const styles = StyleSheet.create({
     color: "#333",
   },
   selectedDropdownItemText: {
-    color: "#A855F7",
+    color: "#1E90FF",
     fontWeight: "600",
   },
   sliderContainer: {

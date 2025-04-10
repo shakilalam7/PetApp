@@ -27,11 +27,23 @@ export default function LoginScreen() {
 
   // Check if user is already logged in
   useEffect(() => {
-    if (currentUser) {
+    if (currentUser && selectRoles) {
       console.log("User already logged in, redirecting to Owner profile by default")
-      navigation.replace("OwnerProfile")
+      
+      if (selectRoles == "Owner"){
+        navigation.reset({
+          index:0,
+          routes:[{name: "OwnerProfile"}]
+        })
+      }
+      else{
+        navigation.reset({
+        index:0,
+        routes:[{name: "MinderProfile"}],
+      });
     }
-  }, [currentUser, navigation])
+  }
+  }, [currentUser,selectRoles, navigation])
 
   const handleLogin = async () => {
     // Clear any previous error messages
