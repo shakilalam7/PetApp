@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 import { View, Text, ActivityIndicator, StyleSheet } from "react-native"
 import { useNavigation } from "@react-navigation/native"
-import { useAuth } from "./AuthContext" // Updated path
+import { useAuth } from "./AuthContext" 
 
 export const withProtectedRoute = (Component) => {
   return function ProtectedRoute(props) {

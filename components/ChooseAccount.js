@@ -5,7 +5,7 @@ import { View, Text, StyleSheet, TouchableOpacity, Alert } from "react-native"
 import { useNavigation } from "@react-navigation/native"
 import { database } from "../firebase/config"
 import { ref, update } from "firebase/database"
-import { useAuth } from "./AuthContext" // Updated path
+import { useAuth } from "./AuthContext" 
 
 export default function ChooseAccount() {
   const navigation = useNavigation()

@@ -79,16 +79,16 @@ function ViewPayment({ route}) {
       return "If you have not received payment, please allow 2-3 business days or contact the team."
     }
     else if(sInput.includes("wrong") || sInput.includes("Incorrect")|| sInput.includes("amount")|| sInput.includes("error")){
-      return "If you have not recieved payment, ensure your hours were correctly logged. Still need help Type 'Contact team'."
+      return "Oops, there is an error with your payment, Please ensure your hours were correctly logged. Still need help Type 'Contact Team'."
     }
-    else if(sInput.includes("not receved") || sInput.includes("missing")|| sInput.includes("delay")){
-      return "If you have not recieved payment, ensure your hours were correctly logged. Still need help Type 'Contact team'."
+    else if(sInput.includes("thank")){
+      return "You are Welcome😊..."
     }
     else if(sInput.includes("contact")){
       return "Reach the team on 📞 0200 000 00000."
     }
     else {
-      return "Please describe your issue or type 'Contact team' "
+      return "Please describe your payment issue or type 'Contact team' "
     }
   }
 

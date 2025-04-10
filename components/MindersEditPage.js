@@ -7,7 +7,7 @@ import { Ionicons } from "@expo/vector-icons"
 import { auth, database } from "../firebase/config"
 import { ref, get, update } from "firebase/database"
 import { useTheme } from "./ThemeContent"
-import { useAuth } from "./AuthContext" // Updated path
+import { useAuth } from "./AuthContext" 
 import * as ImagePicker from 'expo-image-picker';
 
 export default function MindersEditProfile() {
