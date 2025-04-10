@@ -15,8 +15,8 @@ export default function First_Page() {
 
       <View style = {styles.text_boarder}>
 
-      <Text style = {styles.summary}>fontFamily only accepts a single font name,
-         which is different from font-family in CS</Text>
+      <Text style = {styles.summary}>Discover the best pet minder around you. Find trustworthy
+      pet sitters and book your next pet care experience.</Text>
          </View>
 
 
@@ -58,7 +58,7 @@ const styles = StyleSheet.create({
         fontWeight: 'bold',
         fontSize: 20,
         color: 'white',
-        left: 100,
+        left: 120,
         padding: 10
     },
     summary:{
